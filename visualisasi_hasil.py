@@ -88,6 +88,8 @@ def plot_metric_by_server(
     for ax, agents in zip(axes, [1, 3, 8]):
         panel = stats[stats["Num_Agents"] == agents]
         ids = panel[["Scenario_ID", "Queue_Discipline"]].drop_duplicates()
+        if metric == "Avg_Wait_All_Sec" and agents == 1:
+            ax.axhline(60, color="#111827", linestyle="--", linewidth=1.3, label="Batas SLA 60 dtk")
         for _, item in ids.iterrows():
             scenario_id = item["Scenario_ID"]
             discipline = item["Queue_Discipline"]
@@ -99,12 +101,13 @@ def plot_metric_by_server(
                 marker="o",
                 capsize=3,
                 linewidth=2,
+                linestyle="-" if discipline == "FCFS" else "--",
                 label=f"{discipline} ({scenario_id.replace(' (real case)', ' real case')})",
                 color=COLORS[scenario_id],
             )
 
         labels = ", ".join(f"{r.Queue_Discipline} {r.Scenario_ID}" for r in ids.itertuples())
-        ax.set_title(f"{agents} server\n{labels}")
+        ax.set_title(f"{agents} agen\n{labels}")
         ax.set_xlabel("Faktor beban (k)")
         ax.set_ylabel(ylabel)
         ax.set_xticks(FACTOR_ORDER, ["1×", "1,5×", "2×"])
@@ -123,7 +126,7 @@ def plot_metric_by_server(
         ax.grid(True, alpha=0.25)
         ax.legend(frameon=False)
 
-    fig.suptitle(title, fontsize=14)
+    fig.suptitle(f"{title}\nTitik = rata-rata 100 replikasi; batang galat = CI 95%", fontsize=13)
     fig.savefig(FIGURE_DIR / filename, dpi=180, bbox_inches="tight")
     plt.close(fig)
 
@@ -132,7 +135,7 @@ def plot_waiting_time(summary: pd.DataFrame) -> None:
     plot_metric_by_server(
         summary,
         "Avg_Wait_All_Sec",
-        "Waktu tunggu rata-rata per jumlah server\n(rata-rata 100 replikasi; batang galat = CI 95%)",
+        "Beban lebih padat menaikkan waktu tunggu; kapasitas server membatasi dampaknya",
         "Tunggu rata-rata (detik)",
         "waktu_tunggu.png",
     )
@@ -142,7 +145,7 @@ def plot_sla(summary: pd.DataFrame) -> None:
     plot_metric_by_server(
         summary,
         "SLA_Compliance_Pct",
-        "Kepatuhan SLA per jumlah server (waktu tunggu ≤ 60 detik)",
+        "Kepatuhan SLA: persentase panggilan dengan waktu tunggu ≤ 60 detik",
         "Kepatuhan SLA (%)",
         "kepatuhan_sla.png",
         ylim=(0, 105),
@@ -153,7 +156,7 @@ def plot_utilization(summary: pd.DataFrame) -> None:
     plot_metric_by_server(
         summary,
         "Agent_Utilization_Pct",
-        "Utilisasi agen per jumlah server",
+        "Utilisasi: bagian kapasitas agen yang digunakan",
         "Utilisasi (%)",
         "utilisasi_agen.png",
         ylim=(0, 105),
@@ -170,10 +173,12 @@ def plot_priority_wait(summary: pd.DataFrame) -> None:
             ("Avg_Wait_P2_Sec", "P2: topik lainnya", "#2563eb"),
         ]:
             stats = aggregate(part, metric).sort_values("Load_Factor")
-            ax.plot(
+            ax.errorbar(
                 stats["Load_Factor"],
                 stats["mean"],
+                yerr=stats["ci95"],
                 marker="o",
+                capsize=3,
                 linewidth=2,
                 label=label,
                 color=color,
@@ -184,7 +189,10 @@ def plot_priority_wait(summary: pd.DataFrame) -> None:
         ax.set_xticks(FACTOR_ORDER, ["1×", "1,5×", "2×"])
         ax.grid(True, alpha=0.25)
         ax.legend(frameon=False)
-    fig.suptitle("Dampak Priority Queue pada waktu tunggu P1 dan P2")
+    fig.suptitle(
+        "Priority mendahulukan P1; periksa apakah P2 menunggu lebih lama\n"
+        "P1 = Payment/Technical; P2 = topik lainnya; batang = CI 95%"
+    )
     fig.savefig(FIGURE_DIR / "waktu_tunggu_prioritas.png", dpi=180, bbox_inches="tight")
     plt.close(fig)
 
@@ -207,13 +215,61 @@ def plot_queue_dynamics(summary: pd.DataFrame, monitor: pd.DataFrame) -> None:
             label=name,
             color=COLORS[scenario_id],
         )
-    ax.set_title("Dinamika rata-rata panjang antrean pada beban dasar (k=1)")
+    ax.set_title(
+        "Panjang antrean rata-rata sepanjang shift pada beban dasar (k=1)\n"
+        "Rata-rata 100 replikasi; monitor mengambil cuplikan tiap 5 menit"
+    )
     ax.set_xlabel("Jam sejak shift dimulai")
     ax.set_ylabel("Panjang antrean rata-rata")
     ax.grid(True, alpha=0.25)
     ax.legend(frameon=False, ncol=2)
     fig.savefig(FIGURE_DIR / "dinamika_antrean_k1.png", dpi=180, bbox_inches="tight")
     plt.close(fig)
+
+
+def write_presentation_guide(summary: pd.DataFrame) -> None:
+    def mean(scenario_id: str, factor: float, metric: str) -> float:
+        rows = summary[(summary["Scenario_ID"] == scenario_id) & (summary["Load_Factor"] == factor)]
+        return float(rows[metric].mean())
+
+    def fmt(value: float, digits: int = 1) -> str:
+        return f"{value:.{digits}f}".replace(".", ",")
+
+    lines = [
+        "# Panduan Menjelaskan Grafik Hasil Simulasi",
+        "",
+        "## Cara membaca sumbu dan tanda",
+        "",
+        "- Panel 1, 3, dan 8 agen membandingkan kapasitas server. S1/S2 memakai 1 agen, S3/S4 memakai 3 agen, dan S5 adalah kondisi real case dengan 8 agen.",
+        "- S1 dan S3 memakai FCFS; S2 dan S4 memakai Priority. S5 memakai FCFS.",
+        "- Faktor beban k=1 adalah laju kedatangan dasar; k=1,5 dan k=2 berarti laju kedatangan dikalikan 1,5 dan 2.",
+        "- Setiap titik merangkum 100 replikasi. Batang galat menunjukkan interval kepercayaan 95% untuk rata-rata.",
+        "- P1 adalah Payment related dan Technical Support; P2 adalah topik lain. P1/P2 merupakan aturan eksperimen, bukan label asli dataset.",
+        "",
+        "## Narasi singkat per grafik",
+        "",
+        "### 1. Waktu tunggu",
+        f"Pada S1 (FCFS, 1 agen), waktu tunggu naik dari {fmt(mean('S1', 1.0, 'Avg_Wait_All_Sec'))} detik saat k=1 menjadi {fmt(mean('S1', 2.0, 'Avg_Wait_All_Sec'))} detik saat k=2. Pada S3 (FCFS, 3 agen), waktu tunggu di k=2 sekitar {fmt(mean('S3', 2.0, 'Avg_Wait_All_Sec'))} detik; pada S5 (8 agen), hasilnya {fmt(mean('S5 (real case)', 2.0, 'Avg_Wait_All_Sec'))} detik. Artinya, kapasitas yang lebih besar menahan antrean pada beban yang diuji.",
+        "Pada panel 1 agen, garis putus-putus 60 detik adalah ambang SLA. Priority tidak banyak mengubah rata-rata tunggu total; manfaatnya terlihat dengan membandingkan waktu tunggu P1 dan P2 pada grafik prioritas.",
+        "",
+        "### 2. Kepatuhan SLA",
+        f"Pada k=2, S1 hanya mencapai {fmt(mean('S1', 2.0, 'SLA_Compliance_Pct'))}% kepatuhan. S3 mencapai {fmt(mean('S3', 2.0, 'SLA_Compliance_Pct'))}%, sedangkan S5 mencapai {fmt(mean('S5 (real case)', 2.0, 'SLA_Compliance_Pct'))}%. Semakin tinggi nilainya, semakin banyak panggilan yang menunggu tidak lebih dari 60 detik.",
+        "",
+        "### 3. Utilisasi agen",
+        f"Pada k=2, utilisasi S1 sekitar {fmt(mean('S1', 2.0, 'Agent_Utilization_Pct'))}%, S3 sekitar {fmt(mean('S3', 2.0, 'Agent_Utilization_Pct'))}%, dan S5 sekitar {fmt(mean('S5 (real case)', 2.0, 'Agent_Utilization_Pct'))}%. Penambahan server menurunkan porsi kapasitas yang terpakai. Ini menunjukkan kapasitas cadangan, bukan otomatis bahwa server tambahan lebih efisien dari sisi biaya.",
+        "",
+        "### 4. Waktu tunggu P1 dan P2",
+        f"Untuk S2 pada k=1, P1 menunggu {fmt(mean('S2', 1.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 1.0, 'Avg_Wait_P2_Sec'))} detik. Pada k=2, nilai P1 {fmt(mean('S2', 2.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 2.0, 'Avg_Wait_P2_Sec'))} detik. Ini menunjukkan trade-off: prioritas membantu P1, sementara P2 dapat menunggu lebih lama saat beban meningkat.",
+        "",
+        "### 5. Dinamika antrean",
+        "Grafik ini hanya menampilkan faktor dasar k=1 supaya tidak terlalu padat. Sumbu X adalah jam shift dan sumbu Y adalah rata-rata panjang antrean pada cuplikan tiap lima menit, dirata-ratakan dari replikasi.",
+        "",
+        "## Batas interpretasi",
+        "",
+        "Abandonment tidak dimodelkan sesuai parameter Anggota 1. Panggilan yang masih berada di sistem pada akhir shift tetap diselesaikan setelah periode kedatangan berakhir. Hasil hanya mewakili parameter serta kebijakan yang tertulis di workbook.",
+        "",
+    ]
+    (FIGURE_DIR / "panduan_presentasi.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 def main() -> None:
@@ -224,7 +280,8 @@ def main() -> None:
     plot_utilization(summary)
     plot_priority_wait(summary)
     plot_queue_dynamics(summary, monitor)
-    print(f"Selesai. Lima grafik tersimpan di: {FIGURE_DIR}")
+    write_presentation_guide(summary)
+    print(f"Selesai. Lima grafik dan panduan penjelasan tersimpan di: {FIGURE_DIR}")
 
 
 if __name__ == "__main__":
