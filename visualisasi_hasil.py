@@ -187,34 +187,68 @@ def plot_utilization(summary: pd.DataFrame) -> None:
 
 
 def plot_priority_wait(summary: pd.DataFrame) -> None:
-    priority = summary[summary["Scenario_ID"].isin(["S2", "S4"])]
-    fig, axes = plt.subplots(1, 2, figsize=(11, 5), constrained_layout=True)
-    for ax, scenario_id in zip(axes, ["S2", "S4"]):
-        part = priority[priority["Scenario_ID"] == scenario_id]
-        for metric, label, color in [
-            ("Avg_Wait_P1_Sec", "P1: Payment/Technical", "#dc2626"),
-            ("Avg_Wait_P2_Sec", "P2: topik lainnya", "#2563eb"),
-        ]:
-            stats = aggregate(part, metric).sort_values("Load_Factor")
-            ax.errorbar(
-                stats["Load_Factor"],
-                stats["mean"],
-                yerr=stats["ci95"],
-                marker="o",
-                capsize=3,
-                linewidth=2,
-                label=label,
-                color=color,
-            )
-        ax.set_title(scenario_title(summary, scenario_id))
+    fig, axes = plt.subplots(1, 3, figsize=(16, 5.5), constrained_layout=True)
+    class_styles = [
+        ("Avg_Wait_P1_Sec", "P1: Payment/Technical", "#dc2626", "o"),
+        ("Avg_Wait_P2_Sec", "P2: topik lainnya", "#2563eb", "s"),
+    ]
+
+    for ax, agents in zip(axes, [1, 3, 8]):
+        panel = summary[summary["Num_Agents"] == agents]
+        scenario_rows = panel[["Scenario_ID", "Queue_Discipline"]].drop_duplicates()
+        for _, scenario in scenario_rows.iterrows():
+            scenario_id = scenario["Scenario_ID"]
+            discipline = scenario["Queue_Discipline"]
+            part = panel[panel["Scenario_ID"] == scenario_id]
+            for metric, class_label, color, marker in class_styles:
+                stats = aggregate(part, metric).sort_values("Load_Factor")
+                ax.errorbar(
+                    stats["Load_Factor"],
+                    stats["mean"],
+                    yerr=stats["ci95"],
+                    marker=marker,
+                    linestyle="-" if discipline == "FCFS" else "--",
+                    capsize=3,
+                    linewidth=2,
+                    label=f"{class_label}, {discipline} ({scenario_id})",
+                    color=color,
+                )
+                if agents == 8:
+                    for x, y in zip(stats["Load_Factor"], stats["mean"]):
+                        ax.annotate(
+                            f"{y:.1f} dtk",
+                            (x, y),
+                            xytext=(0, 10 if metric == "Avg_Wait_P1_Sec" else 24),
+                            textcoords="offset points",
+                            ha="center",
+                            fontsize=9,
+                            color=color,
+                            fontweight="bold",
+                        )
+
+        disciplines = ", ".join(
+            f"{r.Queue_Discipline} {r.Scenario_ID}" for r in scenario_rows.itertuples()
+        )
+        ax.set_title(f"{agents} agen\n{disciplines}")
         ax.set_xlabel("Faktor beban (k)")
         ax.set_ylabel("Tunggu rata-rata (detik)")
         ax.set_xticks(FACTOR_ORDER, ["1×", "1,5×", "2×"])
+        if agents == 8:
+            ax.set_ylim(0, 1)
+            ax.text(
+                0.04,
+                0.72,
+                "S5 (FCFS): P1 dan P2\n0 detik pada semua k.\nNilai nol = hasil, bukan data hilang.",
+                transform=ax.transAxes,
+                va="top",
+                fontsize=9,
+                bbox={"boxstyle": "round,pad=0.4", "facecolor": "white", "alpha": 0.9},
+            )
         ax.grid(True, alpha=0.25)
-        ax.legend(frameon=False)
+        ax.legend(frameon=False, fontsize=8)
     fig.suptitle(
-        "Priority mendahulukan P1; periksa apakah P2 menunggu lebih lama\n"
-        "P1 = Payment/Technical; P2 = topik lainnya; batang = CI 95%"
+        "Waktu tunggu per kelas untuk semua skenario\n"
+        "Warna = P1/P2; garis utuh = FCFS, putus-putus = Priority; batang = CI 95%"
     )
     fig.savefig(FIGURE_DIR / "waktu_tunggu_prioritas.png", dpi=180, bbox_inches="tight")
     plt.close(fig)
@@ -293,7 +327,7 @@ def write_presentation_guide(summary: pd.DataFrame) -> None:
         f"Pada k=2, utilisasi S1 sekitar {fmt(mean('S1', 2.0, 'Agent_Utilization_Pct'))}%, S3 sekitar {fmt(mean('S3', 2.0, 'Agent_Utilization_Pct'))}%, dan S5 sekitar {fmt(mean('S5 (real case)', 2.0, 'Agent_Utilization_Pct'))}%. Penambahan server menurunkan porsi kapasitas yang terpakai. Ini menunjukkan kapasitas cadangan, bukan otomatis bahwa server tambahan lebih efisien dari sisi biaya.",
         "",
         "### 4. Waktu tunggu P1 dan P2",
-        f"Untuk S2 pada k=1, P1 menunggu {fmt(mean('S2', 1.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 1.0, 'Avg_Wait_P2_Sec'))} detik. Pada k=2, nilai P1 {fmt(mean('S2', 2.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 2.0, 'Avg_Wait_P2_Sec'))} detik. Ini menunjukkan trade-off: prioritas membantu P1, sementara P2 dapat menunggu lebih lama saat beban meningkat.",
+        f"Grafik ini memuat P1/P2 untuk semua ID. Pada S2 (Priority, 1 agen) saat k=1, P1 menunggu {fmt(mean('S2', 1.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 1.0, 'Avg_Wait_P2_Sec'))} detik. Pada k=2, P1 {fmt(mean('S2', 2.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 2.0, 'Avg_Wait_P2_Sec'))} detik. S5 (8 agen, FCFS) juga ditampilkan: P1 dan P2 sama-sama 0 detik pada semua k. Trade-off prioritas terlihat dari P1 menunggu lebih singkat sementara P2 dapat menunggu lebih lama.",
         "",
         "### 5. Dinamika antrean",
         "Grafik ini hanya menampilkan faktor dasar k=1 supaya tidak terlalu padat. Sumbu X adalah jam shift dan sumbu Y adalah rata-rata panjang antrean pada cuplikan tiap lima menit, dirata-ratakan dari replikasi.",

@@ -22,7 +22,7 @@ Pada k=2, S1 hanya mencapai 29,5% kepatuhan. S3 mencapai 97,8%, sedangkan S5 men
 Pada k=2, utilisasi S1 sekitar 76,4%, S3 sekitar 25,8%, dan S5 sekitar 9,7%. Penambahan server menurunkan porsi kapasitas yang terpakai. Ini menunjukkan kapasitas cadangan, bukan otomatis bahwa server tambahan lebih efisien dari sisi biaya.
 
 ### 4. Waktu tunggu P1 dan P2
-Untuk S2 pada k=1, P1 menunggu 60,4 detik dan P2 107,3 detik. Pada k=2, nilai P1 156,1 detik dan P2 673,0 detik. Ini menunjukkan trade-off: prioritas membantu P1, sementara P2 dapat menunggu lebih lama saat beban meningkat.
+Grafik ini memuat P1/P2 untuk semua ID. Pada S2 (Priority, 1 agen) saat k=1, P1 menunggu 60,4 detik dan P2 107,3 detik. Pada k=2, P1 156,1 detik dan P2 673,0 detik. S5 (8 agen, FCFS) juga ditampilkan: P1 dan P2 sama-sama 0 detik pada semua k. Trade-off prioritas terlihat dari P1 menunggu lebih singkat sementara P2 dapat menunggu lebih lama.
 
 ### 5. Dinamika antrean
 Grafik ini hanya menampilkan faktor dasar k=1 supaya tidak terlalu padat. Sumbu X adalah jam shift dan sumbu Y adalah rata-rata panjang antrean pada cuplikan tiap lima menit, dirata-ratakan dari replikasi.
