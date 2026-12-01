@@ -1,4 +1,5 @@
 # PANDUAN KERJA DAN ROADMAP TIM PROYEK AKHIR
+
 ## Workshop Pemodelan dan Simulasi: Layanan Customer Service Digital
 
 ---
@@ -129,11 +130,11 @@ flowchart LR
 
 ## 4. Rangkuman Matriks Input-Output Antar-Anggota
 
-| Alur Serah Terima (*Handover*) | Dokumen / Artefak yang Diserahkan | Tujuan & Dampak terhadap Tugas Penerima |
-| :--- | :--- | :--- |
-| **Anggota 1 $\longrightarrow$ Anggota 2** | • Tabel Nilai Parameter ($\lambda, \mu, c$)<br>• Aturan Bobot Prioritas Topik<br>• Flowchart Alur Antrean | Menjadi dasar penulisan logika skrip program di `simpy`. Tanpa ini, kode tidak memiliki parameter realistis. |
-| **Anggota 2 $\longrightarrow$ Anggota 3** | • Skrip Program `simulasi_cs.py`<br>• File Data Log `simulation_results.csv`<br>• Draf Bab 3 | Menjadi data mentah untuk diolah menjadi grafik, tabel metrik, dan analisis *trade-off*. |
-| **Anggota 3 $\longrightarrow$ Tim (A1, A2, A3)** | • Grafik Visualisasi Final<br>• Laporan Terpadu (Bab 1–6)<br>• Slide Presentasi | Menjadi bahan tayang dan laporan akhir yang dipresentasikan bersama di hadapan dosen penguji. |
+| Alur Serah Terima (*Handover*)                         | Dokumen / Artefak yang Diserahkan                                                                      | Tujuan & Dampak terhadap Tugas Penerima                                                                        |
+| :------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| **Anggota 1 $\longrightarrow$ Anggota 2**        | • Tabel Nilai Parameter ($\lambda, \mu, c$)• Aturan Bobot Prioritas Topik• Flowchart Alur Antrean | Menjadi dasar penulisan logika skrip program di `simpy`. Tanpa ini, kode tidak memiliki parameter realistis. |
+| **Anggota 2 $\longrightarrow$ Anggota 3**        | • Skrip Program `simulasi_cs.py`• File Data Log `simulation_results.csv`• Draf Bab 3            | Menjadi data mentah untuk diolah menjadi grafik, tabel metrik, dan analisis *trade-off*.                     |
+| **Anggota 3 $\longrightarrow$ Tim (A1, A2, A3)** | • Grafik Visualisasi Final• Laporan Terpadu (Bab 1–6)• Slide Presentasi                            | Menjadi bahan tayang dan laporan akhir yang dipresentasikan bersama di hadapan dosen penguji.                  |
 
 ---
 
@@ -161,12 +162,12 @@ flowchart TD
 
 ## 6. Rubrik Penilaian Dosen & Kunci Nilai Maksimal
 
-| Komponen Penilaian | Bobot | Penanggung Jawab Bab | Kunci Meraih Nilai Maksimal |
-| :--- | :---: | :---: | :--- |
-| **Perumusan Masalah & Tujuan** | **10%** | Anggota 1 (BAB 1) | Masalah antrean jelas dan dapat dijawab secara kuantitatif melalui simulasi kejadian diskrit. |
-| **Model Konseptual & Asumsi** | **15%** | Anggota 1 (BAB 2) | Asumsi dinyatakan eksplisit; hubungan antar-variabel, parameter distribusi probabilitas terdefinisi akurat. |
-| **Implementasi Model / Program** | **20%** | Anggota 2 (BAB 3) | Program berjalan lancar, modular, menggunakan SimPy secara benar, dan dapat didemonstrasikan langsung. |
-| **Eksperimen & Skenario** | **15%** | Anggota 2 & 3 (BAB 4) | Minimal 3 skenario yang relevan dan dilakukan pengulangan (*replication*) acak dengan random seed jelas. |
-| **Analisis & Visualisasi** | **20%** | Anggota 3 (BAB 4 & 5) | Minimal 2 bentuk visualisasi grafik yang informatif dan analisis *trade-off* mendalam. |
-| **Rekomendasi & Kesimpulan** | **10%** | Anggota 3 (BAB 5 & 6) | Rekomendasi didukung bukti angka simulasi, dan keterbatasan model diakui secara ilmiah. |
-| **Laporan & Presentasi** | **10%** | Seluruh Anggota | Format dokumen rapi sesuai panduan, presentasi kompak 10–12 menit, dan semua anggota menguasai materi. |
+| Komponen Penilaian                     |     Bobot     | Penanggung Jawab Bab | Kunci Meraih Nilai Maksimal                                                                                 |
+| :------------------------------------- | :-----------: | :-------------------: | :---------------------------------------------------------------------------------------------------------- |
+| **Perumusan Masalah & Tujuan**   | **10%** |   Anggota 1 (BAB 1)   | Masalah antrean jelas dan dapat dijawab secara kuantitatif melalui simulasi kejadian diskrit.               |
+| **Model Konseptual & Asumsi**    | **15%** |   Anggota 1 (BAB 2)   | Asumsi dinyatakan eksplisit; hubungan antar-variabel, parameter distribusi probabilitas terdefinisi akurat. |
+| **Implementasi Model / Program** | **20%** |   Anggota 2 (BAB 3)   | Program berjalan lancar, modular, menggunakan SimPy secara benar, dan dapat didemonstrasikan langsung.      |
+| **Eksperimen & Skenario**        | **15%** | Anggota 2 & 3 (BAB 4) | Minimal 3 skenario yang relevan dan dilakukan pengulangan (*replication*) acak dengan random seed jelas.  |
+| **Analisis & Visualisasi**       | **20%** | Anggota 3 (BAB 4 & 5) | Minimal 2 bentuk visualisasi grafik yang informatif dan analisis *trade-off* mendalam.                    |
+| **Rekomendasi & Kesimpulan**     | **10%** | Anggota 3 (BAB 5 & 6) | Rekomendasi didukung bukti angka simulasi, dan keterbatasan model diakui secara ilmiah.                     |
+| **Laporan & Presentasi**         | **10%** |    Seluruh Anggota    | Format dokumen rapi sesuai panduan, presentasi kompak 10–12 menit, dan semua anggota menguasai materi.     |

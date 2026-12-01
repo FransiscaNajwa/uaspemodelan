@@ -60,7 +60,7 @@ class Scenario:
     def name(self) -> str:
         return f"{self.scenario_id}: {self.queue_discipline} (c={self.agents}, k={self.load_factor:g})"
 
-
+# Membaca ID, aturan antrean, jumlah server, dan faktor beban
 def load_scenarios() -> tuple[Scenario, ...]:
     """Membaca seluruh ID dan kombinasi faktor dari sheet Skenario workbook."""
     if not PARAMETER_PATH.exists():
@@ -117,7 +117,7 @@ def load_calibration(config: SimConfig) -> tuple[float, tuple[str, ...], np.ndar
     arrival_rate_per_second = len(raw) / observed_seconds
     return float(arrival_rate_per_second), topics, topic_probs, len(raw)
 
-
+# lingkungan DES dan memilih Resource atau PriorityResource:
 class CallCenterSimulation:
     """Satu replikasi DES dengan waktu dalam detik."""
 
@@ -149,6 +149,7 @@ class CallCenterSimulation:
         self.arrivals = 0
         self.busy_time_in_shift = 0.0
 
+    # Generator untuk menghasilkan kedatangan panggilan
     def arrival_generator(self):
         while True:
             interarrival = float(self.rng.exponential(1.0 / self.arrival_rate))
@@ -162,10 +163,11 @@ class CallCenterSimulation:
             topic = str(self.rng.choice(self.topics, p=self.topic_probs))
             priority = 0 if topic in self.config.high_priority_topics else 1
             service = float(
-                self.rng.uniform(self.config.service_min_seconds, self.config.service_max_seconds)
+                self.rng.uniform(self.config.service_min_seconds, self.config.service_max_seconds) # Distribusi uniform untuk durasi layanan
             )
             self.env.process(self.handle_call(call_number, arrival, topic, priority, service))
 
+# Handler untuk setiap panggilan, termasuk antrean, layanan, dan pencatatan
     def handle_call(self, call_number: int, arrival: float, topic: str, priority: int, service: float):
         queue_length_on_arrival = len(self.agents.queue)
         if self.scenario.priority_queue:
@@ -228,6 +230,7 @@ class CallCenterSimulation:
             yield self.env.timeout(self.config.monitor_interval_seconds)
             time += self.config.monitor_interval_seconds
 
+# Menjalankan proses simulasi dan mengembalikan hasil sebagai DataFrame dan ringkasan
     def run(self) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
         self.env.process(self.arrival_generator())
         self.env.process(self.queue_monitor())
