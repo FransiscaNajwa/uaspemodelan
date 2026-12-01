@@ -70,82 +70,94 @@ def scenario_title(summary: pd.DataFrame, scenario_id: str) -> str:
     return f"{scenario_id}: {row['Queue_Discipline']}, c={int(row['Num_Agents'])}"
 
 
-def plot_waiting_time(summary: pd.DataFrame) -> None:
-    stats = aggregate(summary, "Avg_Wait_All_Sec")
-    fig, axes = plt.subplots(2, 3, figsize=(13, 7.5), constrained_layout=True)
-    axes = axes.flatten()
+def plot_metric_by_server(
+    summary: pd.DataFrame,
+    metric: str,
+    title: str,
+    ylabel: str,
+    filename: str,
+    ylim: tuple[float, float] | None = None,
+) -> None:
+    stats = aggregate(summary, metric).merge(
+        summary[["Scenario_ID", "Queue_Discipline", "Num_Agents"]].drop_duplicates(),
+        on="Scenario_ID",
+        how="left",
+    )
+    fig, axes = plt.subplots(1, 3, figsize=(14, 5.2), constrained_layout=True, sharey=False)
 
-    for ax, scenario_id in zip(axes, SCENARIO_ORDER):
-        part = stats[stats["Scenario_ID"] == scenario_id].sort_values("Load_Factor")
-        ax.errorbar(
-            part["Load_Factor"],
-            part["mean"],
-            yerr=part["ci95"],
-            marker="o",
-            capsize=4,
-            linewidth=2,
-            color=COLORS[scenario_id],
-        )
-        ax.set_title(scenario_title(summary, scenario_id))
+    for ax, agents in zip(axes, [1, 3, 8]):
+        panel = stats[stats["Num_Agents"] == agents]
+        ids = panel[["Scenario_ID", "Queue_Discipline"]].drop_duplicates()
+        for _, item in ids.iterrows():
+            scenario_id = item["Scenario_ID"]
+            discipline = item["Queue_Discipline"]
+            part = panel[panel["Scenario_ID"] == scenario_id].sort_values("Load_Factor")
+            ax.errorbar(
+                part["Load_Factor"],
+                part["mean"],
+                yerr=part["ci95"],
+                marker="o",
+                capsize=3,
+                linewidth=2,
+                label=f"{discipline} ({scenario_id.replace(' (real case)', ' real case')})",
+                color=COLORS[scenario_id],
+            )
+
+        labels = ", ".join(f"{r.Queue_Discipline} {r.Scenario_ID}" for r in ids.itertuples())
+        ax.set_title(f"{agents} server\n{labels}")
         ax.set_xlabel("Faktor beban (k)")
-        ax.set_ylabel("Tunggu rata-rata (detik)")
+        ax.set_ylabel(ylabel)
         ax.set_xticks(FACTOR_ORDER, ["1×", "1,5×", "2×"])
+        if ylim is not None:
+            ax.set_ylim(*ylim)
+        elif metric == "Avg_Wait_All_Sec" and panel["mean"].max() == 0:
+            ax.set_ylim(0, 1)
+            ax.text(
+                0.5,
+                0.5,
+                "Tidak ada waktu tunggu\npada semua faktor beban",
+                ha="center",
+                va="center",
+                transform=ax.transAxes,
+            )
         ax.grid(True, alpha=0.25)
+        ax.legend(frameon=False)
 
-    axes[-1].set_visible(False)
-    fig.suptitle("Waktu tunggu rata-rata per skenario\n(rata-rata 100 replikasi; batang galat = CI 95%)", fontsize=14)
-    fig.savefig(FIGURE_DIR / "waktu_tunggu.png", dpi=180, bbox_inches="tight")
+    fig.suptitle(title, fontsize=14)
+    fig.savefig(FIGURE_DIR / filename, dpi=180, bbox_inches="tight")
     plt.close(fig)
+
+
+def plot_waiting_time(summary: pd.DataFrame) -> None:
+    plot_metric_by_server(
+        summary,
+        "Avg_Wait_All_Sec",
+        "Waktu tunggu rata-rata per jumlah server\n(rata-rata 100 replikasi; batang galat = CI 95%)",
+        "Tunggu rata-rata (detik)",
+        "waktu_tunggu.png",
+    )
 
 
 def plot_sla(summary: pd.DataFrame) -> None:
-    stats = aggregate(summary, "SLA_Compliance_Pct")
-    fig, ax = plt.subplots(figsize=(9, 5.5), constrained_layout=True)
-    for scenario_id in SCENARIO_ORDER:
-        part = stats[stats["Scenario_ID"] == scenario_id].sort_values("Load_Factor")
-        ax.errorbar(
-            part["Load_Factor"],
-            part["mean"],
-            yerr=part["ci95"],
-            marker="o",
-            capsize=3,
-            linewidth=2,
-            label=scenario_title(summary, scenario_id),
-            color=COLORS[scenario_id],
-        )
-    ax.set_title("Kepatuhan SLA (waktu tunggu ≤ 60 detik)")
-    ax.set_xlabel("Faktor beban (k)")
-    ax.set_ylabel("Kepatuhan SLA (%)")
-    ax.set_xticks(FACTOR_ORDER, ["1×", "1,5×", "2×"])
-    ax.set_ylim(0, 105)
-    ax.grid(True, alpha=0.25)
-    ax.legend(frameon=False, ncol=2)
-    fig.savefig(FIGURE_DIR / "kepatuhan_sla.png", dpi=180, bbox_inches="tight")
-    plt.close(fig)
+    plot_metric_by_server(
+        summary,
+        "SLA_Compliance_Pct",
+        "Kepatuhan SLA per jumlah server (waktu tunggu ≤ 60 detik)",
+        "Kepatuhan SLA (%)",
+        "kepatuhan_sla.png",
+        ylim=(0, 105),
+    )
 
 
 def plot_utilization(summary: pd.DataFrame) -> None:
-    stats = aggregate(summary, "Agent_Utilization_Pct")
-    fig, ax = plt.subplots(figsize=(9, 5.5), constrained_layout=True)
-    for scenario_id in SCENARIO_ORDER:
-        part = stats[stats["Scenario_ID"] == scenario_id].sort_values("Load_Factor")
-        ax.plot(
-            part["Load_Factor"],
-            part["mean"],
-            marker="o",
-            linewidth=2,
-            label=scenario_title(summary, scenario_id),
-            color=COLORS[scenario_id],
-        )
-    ax.set_title("Utilisasi rata-rata agen")
-    ax.set_xlabel("Faktor beban (k)")
-    ax.set_ylabel("Utilisasi (%)")
-    ax.set_xticks(FACTOR_ORDER, ["1×", "1,5×", "2×"])
-    ax.set_ylim(bottom=0)
-    ax.grid(True, alpha=0.25)
-    ax.legend(frameon=False, ncol=2)
-    fig.savefig(FIGURE_DIR / "utilisasi_agen.png", dpi=180, bbox_inches="tight")
-    plt.close(fig)
+    plot_metric_by_server(
+        summary,
+        "Agent_Utilization_Pct",
+        "Utilisasi agen per jumlah server",
+        "Utilisasi (%)",
+        "utilisasi_agen.png",
+        ylim=(0, 105),
+    )
 
 
 def plot_priority_wait(summary: pd.DataFrame) -> None:
