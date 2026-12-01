@@ -13,6 +13,7 @@
 ### 1. Waktu tunggu
 Pada S1 (FCFS, 1 agen), waktu tunggu naik dari 86,5 detik saat k=1 menjadi 452,2 detik saat k=2. Pada S3 (FCFS, 3 agen), waktu tunggu di k=2 sekitar 3,4 detik; pada S5 (8 agen), hasilnya 0,0 detik. Artinya, kapasitas yang lebih besar menahan antrean pada beban yang diuji.
 Pada panel 1 agen, garis putus-putus 60 detik adalah ambang SLA. Priority tidak banyak mengubah rata-rata tunggu total; manfaatnya terlihat dengan membandingkan waktu tunggu P1 dan P2 pada grafik prioritas.
+S5 ditampilkan dengan label angka walaupun garis waktu tunggunya berada tepat di nol. Ini hasil simulasi: pada semua faktor yang diuji, antrean tidak terbentuk untuk 8 agen.
 
 ### 2. Kepatuhan SLA
 Pada k=2, S1 hanya mencapai 29,5% kepatuhan. S3 mencapai 97,8%, sedangkan S5 mencapai 100,0%. Semakin tinggi nilainya, semakin banyak panggilan yang menunggu tidak lebih dari 60 detik.

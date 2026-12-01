@@ -105,6 +105,27 @@ def plot_metric_by_server(
                 label=f"{discipline} ({scenario_id.replace(' (real case)', ' real case')})",
                 color=COLORS[scenario_id],
             )
+            if agents == 8:
+                for x, y in zip(part["Load_Factor"], part["mean"]):
+                    if metric == "SLA_Compliance_Pct":
+                        label = f"{y:.0f}%"
+                        offset = (0, -16)
+                    elif metric == "Agent_Utilization_Pct":
+                        label = f"{y:.1f}%"
+                        offset = (0, 8)
+                    else:
+                        label = f"{y:.1f} dtk"
+                        offset = (0, 10)
+                    ax.annotate(
+                        label,
+                        (x, y),
+                        xytext=offset,
+                        textcoords="offset points",
+                        ha="center",
+                        fontsize=9,
+                        color=COLORS[scenario_id],
+                        fontweight="bold",
+                    )
 
         labels = ", ".join(f"{r.Queue_Discipline} {r.Scenario_ID}" for r in ids.itertuples())
         ax.set_title(f"{agents} agen\n{labels}")
@@ -116,12 +137,14 @@ def plot_metric_by_server(
         elif metric == "Avg_Wait_All_Sec" and panel["mean"].max() == 0:
             ax.set_ylim(0, 1)
             ax.text(
-                0.5,
-                0.5,
-                "Tidak ada waktu tunggu\npada semua faktor beban",
-                ha="center",
-                va="center",
+                0.04,
+                0.72,
+                "S5: 0 detik untuk semua k\nNilai nol = hasil simulasi,\nbukan data yang hilang",
+                ha="left",
+                va="top",
                 transform=ax.transAxes,
+                fontsize=10,
+                bbox={"boxstyle": "round,pad=0.4", "facecolor": "white", "alpha": 0.9},
             )
         ax.grid(True, alpha=0.25)
         ax.legend(frameon=False)
@@ -223,6 +246,16 @@ def plot_queue_dynamics(summary: pd.DataFrame, monitor: pd.DataFrame) -> None:
     ax.set_ylabel("Panjang antrean rata-rata")
     ax.grid(True, alpha=0.25)
     ax.legend(frameon=False, ncol=2)
+    ax.text(
+        0.99,
+        0.06,
+        "Garis S5 (8 agen) berada di 0: antrean tidak terbentuk pada k=1.",
+        ha="right",
+        va="bottom",
+        transform=ax.transAxes,
+        fontsize=9,
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "alpha": 0.9},
+    )
     fig.savefig(FIGURE_DIR / "dinamika_antrean_k1.png", dpi=180, bbox_inches="tight")
     plt.close(fig)
 
@@ -251,6 +284,7 @@ def write_presentation_guide(summary: pd.DataFrame) -> None:
         "### 1. Waktu tunggu",
         f"Pada S1 (FCFS, 1 agen), waktu tunggu naik dari {fmt(mean('S1', 1.0, 'Avg_Wait_All_Sec'))} detik saat k=1 menjadi {fmt(mean('S1', 2.0, 'Avg_Wait_All_Sec'))} detik saat k=2. Pada S3 (FCFS, 3 agen), waktu tunggu di k=2 sekitar {fmt(mean('S3', 2.0, 'Avg_Wait_All_Sec'))} detik; pada S5 (8 agen), hasilnya {fmt(mean('S5 (real case)', 2.0, 'Avg_Wait_All_Sec'))} detik. Artinya, kapasitas yang lebih besar menahan antrean pada beban yang diuji.",
         "Pada panel 1 agen, garis putus-putus 60 detik adalah ambang SLA. Priority tidak banyak mengubah rata-rata tunggu total; manfaatnya terlihat dengan membandingkan waktu tunggu P1 dan P2 pada grafik prioritas.",
+        "S5 ditampilkan dengan label angka walaupun garis waktu tunggunya berada tepat di nol. Ini hasil simulasi: pada semua faktor yang diuji, antrean tidak terbentuk untuk 8 agen.",
         "",
         "### 2. Kepatuhan SLA",
         f"Pada k=2, S1 hanya mencapai {fmt(mean('S1', 2.0, 'SLA_Compliance_Pct'))}% kepatuhan. S3 mencapai {fmt(mean('S3', 2.0, 'SLA_Compliance_Pct'))}%, sedangkan S5 mencapai {fmt(mean('S5 (real case)', 2.0, 'SLA_Compliance_Pct'))}%. Semakin tinggi nilainya, semakin banyak panggilan yang menunggu tidak lebih dari 60 detik.",
