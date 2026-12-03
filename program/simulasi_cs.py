@@ -12,7 +12,7 @@ Hasil ditulis ke folder outputs/.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +21,7 @@ import pandas as pd
 import simpy
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = BASE_DIR / "data" / "call-center-dataset" / "01 Call-Center-Dataset.xlsx"
 PARAMETER_PATH = BASE_DIR / "Parameter_Simulasi_Customer_Service.xlsx"
 OUTPUT_DIR = BASE_DIR / "outputs"
@@ -36,6 +36,7 @@ class SimConfig:
     base_seed: int = 2026
     monitor_interval_seconds: float = 300.0
     sla_seconds: float = 60.0
+    warmup_seconds: float = 0.0
 
     # Parameter hasil fitting pada workbook. Parameter sheet menetapkan b=420 detik.
     # Catatan: sheet Fitting menampilkan b=390 detik; lihat README untuk perbedaan ini.
@@ -89,8 +90,10 @@ def load_scenarios() -> tuple[Scenario, ...]:
     return scenarios
 
 
-def load_calibration(config: SimConfig) -> tuple[float, tuple[str, ...], np.ndarray, int]:
-    """Membaca komposisi topik dari data mentah dan menghitung lambda dari workbook."""
+def load_calibration(
+    config: SimConfig,
+) -> tuple[float, tuple[str, ...], np.ndarray, int, np.ndarray, float | None]:
+    """Load average arrival rate, topic mix, and empirical hourly-rate profile."""
     if not DATA_PATH.exists():
         raise FileNotFoundError(
             f"Dataset tidak ditemukan: {DATA_PATH}\n"
@@ -115,7 +118,41 @@ def load_calibration(config: SimConfig) -> tuple[float, tuple[str, ...], np.ndar
     )
     observed_seconds = config.observation_days * config.shift_hours * 60.0 * 60.0
     arrival_rate_per_second = len(raw) / observed_seconds
-    return float(arrival_rate_per_second), topics, topic_probs, len(raw)
+    stamps = pd.to_datetime(
+        raw["Date"].astype(str).str.strip() + " " + raw["Time"].astype(str).str.strip(),
+        errors="coerce",
+    )
+    timestamp_data = pd.DataFrame({"Timestamp": stamps}).dropna()
+    hour = timestamp_data["Timestamp"].dt.hour
+    at_close = (
+        (hour == 18)
+        & (timestamp_data["Timestamp"].dt.minute == 0)
+        & (timestamp_data["Timestamp"].dt.second == 0)
+    )
+    in_window = ((hour >= 9) & (hour < 18)) | at_close
+    timestamp_data = timestamp_data.loc[in_window].copy()
+    timestamp_data["Hour_Bin"] = timestamp_data["Timestamp"].dt.hour.clip(upper=17)
+    observed_days = timestamp_data["Timestamp"].dt.date.nunique()
+    if observed_days == 0:
+        raise ValueError("Tidak ada timestamp kedatangan dalam jendela operasi 09.00–18.00.")
+    hourly_counts = timestamp_data["Hour_Bin"].value_counts().reindex(range(9, 18), fill_value=0)
+    hourly_means = hourly_counts.to_numpy(dtype=float) / observed_days
+    overall_mean_per_hour = float(len(timestamp_data) / (observed_days * config.shift_hours))
+    hourly_rate_multipliers = hourly_means / overall_mean_per_hour
+    daily_counts = timestamp_data.groupby(timestamp_data["Timestamp"].dt.date).size()
+    daily_mean = float(daily_counts.mean())
+    daily_variance = float(daily_counts.var(ddof=1))
+    # Gamma-Poisson random intensity captures excess day-to-day variation.
+    excess_variance = daily_variance - daily_mean
+    daily_rate_shape = daily_mean**2 / excess_variance if excess_variance > 0 else None
+    return (
+        float(arrival_rate_per_second),
+        topics,
+        topic_probs,
+        len(raw),
+        hourly_rate_multipliers,
+        daily_rate_shape,
+    )
 
 # lingkungan DES dan memilih Resource atau PriorityResource:
 class CallCenterSimulation:
@@ -130,12 +167,31 @@ class CallCenterSimulation:
         arrival_rate: float,
         topics: tuple[str, ...],
         topic_probs: np.ndarray,
+        hourly_rate_multipliers: np.ndarray | None = None,
+        daily_rate_shape: float | None = None,
     ) -> None:
         self.config = config
         self.scenario = scenario
         self.replication = replication
         self.seed = seed
         self.arrival_rate = arrival_rate * scenario.load_factor
+        self.hourly_rate_multipliers = (
+            np.asarray(hourly_rate_multipliers, dtype=float)
+            if hourly_rate_multipliers is not None
+            else np.ones(9, dtype=float)
+        )
+        if len(self.hourly_rate_multipliers) != 9 or np.any(self.hourly_rate_multipliers <= 0):
+            raise ValueError("Profil laju kedatangan harus memiliki 9 faktor positif.")
+        simulated_days = max(1, int(np.ceil((config.warmup_seconds + config.shift_seconds) / config.shift_seconds)))
+        daily_rng = np.random.default_rng(seed ^ 0x5A17)
+        if daily_rate_shape is not None and np.isfinite(daily_rate_shape) and daily_rate_shape > 0:
+            self.daily_rate_multipliers = daily_rng.gamma(
+                shape=daily_rate_shape,
+                scale=1.0 / daily_rate_shape,
+                size=simulated_days,
+            )
+        else:
+            self.daily_rate_multipliers = np.ones(simulated_days, dtype=float)
         self.topics = topics
         self.topic_probs = topic_probs
         self.rng = np.random.default_rng(seed)
@@ -148,13 +204,45 @@ class CallCenterSimulation:
         self.monitor: list[dict[str, Any]] = []
         self.arrivals = 0
         self.busy_time_in_shift = 0.0
+        self.max_queue_length = 0
+        self.measurement_start = config.warmup_seconds
+        self.measurement_end = self.measurement_start + config.shift_seconds
 
     # Generator untuk menghasilkan kedatangan panggilan
     def arrival_generator(self):
         while True:
-            interarrival = float(self.rng.exponential(1.0 / self.arrival_rate))
-            yield self.env.timeout(interarrival)
-            if self.env.now >= self.config.shift_seconds:
+            if self.env.now >= self.measurement_end:
+                return
+            # Exponential hazard clock gives the NHPP and keeps common random
+            # numbers aligned: one Exp(1) draw per arrival, carried across rate changes.
+            remaining_hazard = float(self.rng.exponential(1.0))
+            while True:
+                if self.env.now >= self.measurement_end:
+                    return
+                time_in_shift = self.env.now % self.config.shift_seconds
+                hour_index = min(int(time_in_shift // 3600.0), 8)
+                seconds_into_hour = time_in_shift % 3600.0
+                seconds_until_rate_change = min(
+                    3600.0 - seconds_into_hour,
+                    self.config.shift_seconds - time_in_shift,
+                )
+                day_index = min(
+                    int(self.env.now // self.config.shift_seconds),
+                    len(self.daily_rate_multipliers) - 1,
+                )
+                rate = (
+                    self.arrival_rate
+                    * self.hourly_rate_multipliers[hour_index]
+                    * self.daily_rate_multipliers[day_index]
+                )
+                hazard_to_boundary = rate * seconds_until_rate_change
+                if remaining_hazard >= hazard_to_boundary:
+                    yield self.env.timeout(seconds_until_rate_change)
+                    remaining_hazard -= hazard_to_boundary
+                    continue
+                yield self.env.timeout(remaining_hazard / rate)
+                break
+            if self.env.now >= self.measurement_end:
                 return
 
             self.arrivals += 1
@@ -174,6 +262,8 @@ class CallCenterSimulation:
             request = self.agents.request(priority=priority)
         else:
             request = self.agents.request()
+        if self.measurement_start <= arrival < self.measurement_end:
+            self.max_queue_length = max(self.max_queue_length, len(self.agents.queue))
 
         with request:
             yield request
@@ -185,7 +275,10 @@ class CallCenterSimulation:
             yield self.env.timeout(service)
             departure = self.env.now
 
-            overlap = max(0.0, min(departure, self.config.shift_seconds) - service_start)
+            overlap = max(
+                0.0,
+                min(departure, self.measurement_end) - max(service_start, self.measurement_start),
+            )
             self.busy_time_in_shift += overlap
             self.events.append(
                 {
@@ -209,18 +302,24 @@ class CallCenterSimulation:
                     "Agent_ID": agent_id,
                     "Status": "Answered",
                     "SLA_Met": wait <= self.config.sla_seconds,
+                    "Arrival_In_Measurement_Window": (
+                        self.measurement_start <= arrival < self.measurement_end
+                    ),
                 }
             )
 
     def queue_monitor(self):
-        time = 0.0
-        while time <= self.config.shift_seconds:
+        if self.measurement_start > self.env.now:
+            yield self.env.timeout(self.measurement_start - self.env.now)
+        self.max_queue_length = max(self.max_queue_length, len(self.agents.queue))
+        time = self.env.now
+        while time <= self.measurement_end:
             busy = self.agents.count
             self.monitor.append(
                 {
                     "Scenario": self.scenario.name,
                     "Replication": self.replication,
-                    "Time_Sec": time,
+                    "Time_Sec": self.env.now,
                     "Queue_Length": len(self.agents.queue),
                     "Agents_Busy": busy,
                     "Total_Agents": self.scenario.agents,
@@ -228,7 +327,7 @@ class CallCenterSimulation:
                 }
             )
             yield self.env.timeout(self.config.monitor_interval_seconds)
-            time += self.config.monitor_interval_seconds
+            time = self.env.now
 
 # Menjalankan proses simulasi dan mengembalikan hasil sebagai DataFrame dan ringkasan
     def run(self) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
@@ -237,14 +336,15 @@ class CallCenterSimulation:
         # env.run() menutup kedatangan setelah shift dan menguras seluruh panggilan yang tersisa.
         self.env.run()
 
-        events = pd.DataFrame(self.events)
+        all_events = pd.DataFrame(self.events)
         monitor = pd.DataFrame(self.monitor)
+        events = all_events.loc[all_events["Arrival_In_Measurement_Window"]].copy()
         if events.empty:
             raise RuntimeError("Tidak ada panggilan yang dihasilkan pada replikasi ini.")
 
         high = events[events["Priority_Class"] == "P1"]
         normal = events[events["Priority_Class"] == "P2"]
-        calls_in_system_at_close = int((events["Departure_Time_Sec"] > self.config.shift_seconds).sum())
+        calls_in_system_at_close = int((events["Departure_Time_Sec"] > self.measurement_end).sum())
         summary = {
             "Scenario": self.scenario.name,
             "Scenario_ID": self.scenario.scenario_id,
@@ -253,7 +353,8 @@ class CallCenterSimulation:
             "Replication": self.replication,
             "Random_Seed": self.seed,
             "Num_Agents": self.scenario.agents,
-            "Total_Arrivals": self.arrivals,
+            "Total_Arrivals": len(events),
+            "Warmup_Arrivals": self.arrivals - len(events),
             "Answered_Calls": len(events),
             "In_System_At_Close": calls_in_system_at_close,
             "Avg_Wait_All_Sec": events["Wait_Time_Sec"].mean(),
@@ -261,10 +362,11 @@ class CallCenterSimulation:
             "Avg_Wait_P2_Sec": normal["Wait_Time_Sec"].mean() if not normal.empty else np.nan,
             "SLA_Compliance_Pct": events["SLA_Met"].mean() * 100.0,
             "SLA_P1_Pct": high["SLA_Met"].mean() * 100.0 if not high.empty else np.nan,
+            "SLA_P2_Pct": normal["SLA_Met"].mean() * 100.0 if not normal.empty else np.nan,
             "Agent_Utilization_Pct": self.busy_time_in_shift
-            / (self.scenario.agents * self.config.shift_seconds)
+            / (self.scenario.agents * (self.measurement_end - self.measurement_start))
             * 100.0,
-            "Max_Queue_Length": int(monitor["Queue_Length"].max()),
+            "Max_Queue_Length": self.max_queue_length,
         }
         return events, monitor, summary
 
@@ -288,7 +390,7 @@ def verify_results(events: pd.DataFrame, summaries: pd.DataFrame) -> None:
 
 
 def run_experiments(config: SimConfig) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, Any]]:
-    arrival_rate, topics, topic_probs, dataset_rows = load_calibration(config)
+    arrival_rate, topics, topic_probs, dataset_rows, hourly_profile, daily_shape = load_calibration(config)
     scenarios = load_scenarios()
     all_events: list[pd.DataFrame] = []
     all_monitors: list[pd.DataFrame] = []
@@ -299,7 +401,15 @@ def run_experiments(config: SimConfig) -> tuple[pd.DataFrame, pd.DataFrame, pd.D
             # Seed sama per nomor replikasi untuk common random numbers antar-skenario.
             seed = config.base_seed + replication
             sim = CallCenterSimulation(
-                config, scenario, replication, seed, arrival_rate, topics, topic_probs
+                config,
+                scenario,
+                replication,
+                seed,
+                arrival_rate,
+                topics,
+                topic_probs,
+                hourly_profile,
+                daily_shape,
             )
             events, monitor, summary = sim.run()
             all_events.append(events)
@@ -317,8 +427,38 @@ def run_experiments(config: SimConfig) -> tuple[pd.DataFrame, pd.DataFrame, pd.D
         "arrival_rate_per_second": arrival_rate,
         "topics": topics,
         "topic_probabilities": topic_probs,
+        "hourly_rate_multipliers": hourly_profile,
+        "daily_rate_gamma_shape": daily_shape,
     }
     return events_df, monitor_df, summaries_df, calibration
+
+
+def run_steady_state_validation(config: SimConfig) -> pd.DataFrame:
+    """Validate formulas under their homogeneous-Poisson assumptions with warm-up."""
+    arrival_rate, topics, topic_probs, _, _, _ = load_calibration(config)
+    warmup_config = replace(config, warmup_seconds=config.shift_seconds)
+    applicable_ids = {"S1", "S2", "S3", "S5 (real case)"}
+    validation_scenarios = [s for s in load_scenarios() if s.scenario_id in applicable_ids]
+    rows: list[dict[str, Any]] = []
+    for scenario in validation_scenarios:
+        for replication in range(1, config.replications + 1):
+            seed = config.base_seed + replication
+            simulation = CallCenterSimulation(
+                warmup_config,
+                scenario,
+                replication,
+                seed,
+                arrival_rate,
+                topics,
+                topic_probs,
+                np.ones(9, dtype=float),
+                None,
+            )
+            _, _, summary = simulation.run()
+            rows.append(summary)
+    result = pd.DataFrame(rows)
+    result.to_csv(OUTPUT_DIR / "steady_state_validation_simulation.csv", index=False)
+    return result
 
 
 def main() -> None:
@@ -328,6 +468,8 @@ def main() -> None:
     events.to_csv(OUTPUT_DIR / "simulation_results.csv", index=False)
     monitor.to_csv(OUTPUT_DIR / "simulation_queue_monitor.csv", index=False)
     summaries.to_csv(OUTPUT_DIR / "simulation_summary.csv", index=False)
+    steady_state_summaries = run_steady_state_validation(config)
+    steady_state_summaries.to_csv(OUTPUT_DIR / "steady_state_validation_simulation.csv", index=False)
 
     print("Simulasi selesai.")
     print(f"Dataset: {calibration['dataset_rows']:,} panggilan")
@@ -338,6 +480,12 @@ def main() -> None:
         f"Replikasi: {config.replications}/kombinasi"
     )
     print(f"Proporsi topik: {dict(zip(calibration['topics'], calibration['topic_probabilities'].round(4)))}")
+    print(
+        "Faktor laju kedatangan per jam (09.00–18.00): "
+        f"{calibration['hourly_rate_multipliers'].round(3).tolist()}"
+    )
+    shape = calibration["daily_rate_gamma_shape"]
+    print(f"Shape Gamma intensitas harian: {shape:.3f}" if shape is not None else "Tidak ada overdispersi harian; pengali Gamma tidak dipakai.")
     metrics = [
         "Total_Arrivals",
         "Avg_Wait_All_Sec",
@@ -350,6 +498,19 @@ def main() -> None:
     print("\nRata-rata KPI antar-replikasi:")
     print(summaries.groupby("Scenario", sort=False)[metrics].mean().round(3).to_string())
     print(f"\nCSV tersimpan di: {OUTPUT_DIR}")
+    print(
+        "Validasi steady-state terpisah selesai: "
+        f"warm-up {config.shift_hours:g} jam + pengukuran {config.shift_hours:g} jam, "
+        f"{len(steady_state_summaries)} replikasi-skenario dengan Poisson homogen untuk mencocokkan asumsi rumus."
+    )
+
+    # Lengkapi keluaran simulasi dengan fitting, CI Monte Carlo, dan validasi teori.
+    from analisis_model import run_model_analysis
+
+    analysis_paths = run_model_analysis()
+    print("\nAnalisis statistik dan validasi model selesai:")
+    for name, path in analysis_paths.items():
+        print(f"{name}: {path}")
 
 
 if __name__ == "__main__":

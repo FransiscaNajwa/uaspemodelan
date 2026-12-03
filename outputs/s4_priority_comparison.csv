@@ -1,0 +1,25 @@
+Perbandingan,Load_Factor,Metrik,Satuan_Arah_Selisih,Pasangan_Replikasi,Rata_Rata_Selisih,CI95_Bawah,CI95_Atas
+S4 Priority (c=3) - S3 FCFS (c=3),1.0,Avg_Wait_All_Sec,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),1.0,Avg_Wait_P1_Sec,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),1.0,Avg_Wait_P2_Sec,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),1.0,SLA_Compliance_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),1.0,SLA_P1_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),1.0,SLA_P2_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),1.0,Agent_Utilization_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),1.0,Max_Queue_Length,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),1.5,Avg_Wait_All_Sec,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,-0.03799198827313952,-0.0978631663116375,0.02187918976535845
+S4 Priority (c=3) - S3 FCFS (c=3),1.5,Avg_Wait_P1_Sec,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,-0.22858282672438807,-0.44018583596986993,-0.01697981747890623
+S4 Priority (c=3) - S3 FCFS (c=3),1.5,Avg_Wait_P2_Sec,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.10449209696807489,0.012131443176151002,0.19685275075999878
+S4 Priority (c=3) - S3 FCFS (c=3),1.5,SLA_Compliance_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.061968543724346146,0.004420297075905952,0.11951679037278634
+S4 Priority (c=3) - S3 FCFS (c=3),1.5,SLA_P1_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.14142868311599002,0.02879356883855154,0.2540637973934285
+S4 Priority (c=3) - S3 FCFS (c=3),1.5,SLA_P2_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,-0.0012771392081734234,-0.05173444929480353,0.04918017087845668
+S4 Priority (c=3) - S3 FCFS (c=3),1.5,Agent_Utilization_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),1.5,Max_Queue_Length,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),2.0,Avg_Wait_All_Sec,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,-0.05476276260105735,-0.13027486905408278,0.020749343851968083
+S4 Priority (c=3) - S3 FCFS (c=3),2.0,Avg_Wait_P1_Sec,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,-0.6479243483892969,-1.0016541659503824,-0.2941945308282115
+S4 Priority (c=3) - S3 FCFS (c=3),2.0,Avg_Wait_P2_Sec,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.36816473706522884,0.2048679285497098,0.5314615455807479
+S4 Priority (c=3) - S3 FCFS (c=3),2.0,SLA_Compliance_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.07271800439979302,0.009382771211292731,0.1360532375882933
+S4 Priority (c=3) - S3 FCFS (c=3),2.0,SLA_P1_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.31601286628674247,0.12696447664937643,0.5050612559241086
+S4 Priority (c=3) - S3 FCFS (c=3),2.0,SLA_P2_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,-0.09536842046051561,-0.16514116285021846,-0.02559567807081274
+S4 Priority (c=3) - S3 FCFS (c=3),2.0,Agent_Utilization_Pct,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,0.0,0.0,0.0
+S4 Priority (c=3) - S3 FCFS (c=3),2.0,Max_Queue_Length,S4 minus S3; negatif berarti nilai S4 lebih rendah,100,-0.01,-0.029842169515086822,0.009842169515086823

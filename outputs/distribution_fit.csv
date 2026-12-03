@@ -1,0 +1,11 @@
+Komponen,n,n_interval_nol,Proporsi_interval_nol,Distribusi,Statistik_KS,Nilai_Kritis_KS_5pct,P_Value_KS_Bootstrap,Lolos_KS,AIC,Parameter_Fit_Scipy,Jumlah_Parameter,Metode_KS
+Waktu layanan (detik),4054,0,0.0,Uniform,0.012186760780742018,0.020085205675078762,0.58,True,48377.517760814895,"30, 390",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Waktu layanan (detik),4054,0,0.0,Weibull,0.07185755261465576,0.014115620493672298,0.002,False,49536.366298019595,"2.12905, 0, 253.792",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Waktu layanan (detik),4054,0,0.0,Gamma,0.09317998972503672,0.014587429491907028,0.002,False,49890.08543564915,"3.09855, 0, 72.5896",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Waktu layanan (detik),4054,0,0.0,Lognormal,0.11185088044951597,0.01406648887620867,0.002,False,50497.62319173476,"0.645902, 0, 189.767",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Waktu layanan (detik),4054,0,0.0,Eksponensial,0.19332014592481084,0.0167770072748884,0.002,False,52020.95936138873,"0, 224.923",1,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Interarrival positif dalam tanggal (detik),2331,2579,0.525254582484725,Uniform,0.7152318802360682,0.02658368222851958,0.002,False,44213.20253007801,"86, 13133",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Interarrival positif dalam tanggal (detik),2331,2579,0.525254582484725,Weibull,0.05470305024338844,0.018283462162625618,0.002,False,37606.37523083744,"1.08571, 0, 1218.03",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Interarrival positif dalam tanggal (detik),2331,2579,0.525254582484725,Gamma,0.05841465958355241,0.019524028196654514,0.002,False,37583.276666593156,"1.20853, 0, 974.572",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Interarrival positif dalam tanggal (detik),2331,2579,0.525254582484725,Lognormal,0.06275772530823398,0.01882639610616531,0.002,False,37578.719513283766,"1.03783, 0, 737.829",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Interarrival positif dalam tanggal (detik),2331,2579,0.525254582484725,Eksponensial,0.07041562161024578,0.02130889320994511,0.002,False,37630.87020066789,"0, 1177.8",1,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"

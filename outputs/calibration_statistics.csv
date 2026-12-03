@@ -1,0 +1,23 @@
+Statistik,Nilai,Satuan,Sumber/Definisi
+Jumlah panggilan,5000.0,panggilan,Dataset PhoneNow
+Panggilan dijawab,4054.0,panggilan,Dataset PhoneNow
+Panggilan tidak dijawab,946.0,panggilan,Tidak dianggap abandonment
+Lama pengamatan,90.0,hari,Parameter workbook
+Jam layanan per hari,9.0,jam,Parameter workbook
+Lambda dasar,6.172839506172839,panggilan/jam,Jumlah panggilan / paparan waktu
+Lambda dasar,0.0017146776406035665,panggilan/detik,Jumlah panggilan / paparan waktu
+Mean interarrival dalam tanggal,559.1535641547862,detik,Jeda setiap panggilan dalam tanggal yang sama; jeda lintas tanggal dikeluarkan
+n interarrival dalam tanggal,4910.0,interval,Semua panggilan dihitung; termasuk interval nol untuk timestamp sama
+Interarrival nol,2579.0,interval,Timestamp panggilan sama; interval nol tidak masuk fit distribusi kontinu
+Proporsi interarrival nol,0.525254582484725,proporsi,Dilaporkan terpisah; fitting lima distribusi bersyarat pada interval positif
+Mean layanan empiris,224.92279230389738,detik,Durasi panggilan dijawab
+SD layanan empiris,111.38155451822533,detik,Durasi panggilan dijawab
+Layanan Uniform: minimum,30.0,detik,Parameter operasional workbook
+Layanan Uniform: maksimum,420.0,detik,Parameter operasional workbook
+E[S] model,225.0,detik,"Uniform(a,b): (a+b)/2"
+Var[S] model,12675.0,detik^2,"Uniform(a,b): (b-a)^2/12"
+SD[S] model,112.58330249197702,detik,Akar Var[S]
+E[S^2] model,63300.0,detik^2,Var[S] + E[S]^2
+CV layanan model,0.5003702332976756,rasio,SD[S] / E[S]
+Proporsi P1,0.4052,proporsi,Payment related + Technical Support
+Proporsi P2,0.5948,proporsi,Topik lain

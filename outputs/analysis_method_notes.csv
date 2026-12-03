@@ -1,0 +1,9 @@
+Topik,Metode_dan_Batasan
+Uji K-S,Bootstrap parametrik 499 sampel; parameter di-fit ulang; seed bootstrap 73021.
+Ketelitian p bootstrap,"Resolusi Monte Carlo sekitar 1/500 = 0.0020; nilai p di dekat 0,05 perlu ditafsirkan hati-hati."
+Parameter distribusi,"Uniform mengestimasi lokasi dan skala; Weibull, Gamma, Lognormal, dan Eksponensial difit dengan loc=0."
+Interarrival nol,"Semua baris panggilan dipertahankan. Interval nol dilaporkan, sedangkan kandidat kontinu diuji bersyarat pada interval positif."
+Model kedatangan DES,"NHPP piecewise-constant: laju eksponensial per jam mengikuti profil frekuensi dataset 09.00–18.00, dikalikan intensitas Gamma-Poisson harian dan faktor beban workbook."
+Variasi kedatangan harian,Setiap shift mendapat pengali Gamma-Poisson dengan mean 1 dan dispersi dikalibrasi dari hitungan harian; faktor pengali yang sama dipakai antar-skenario untuk seed replikasi sama.
+Panjang antrean maksimum,"Dihitung pada setiap event kedatangan setelah request masuk; monitor berkala hanya untuk deret waktu, bukan untuk menentukan maksimum."
+Validasi teori,"Eksperimen utama memakai NHPP dan intensitas harian. Validasi rumus terpisah memakai Poisson homogen dengan warm-up agar sesuai asumsi analitik; Allen-Cunneen tetap pendekatan, S4 tanpa rumus tertutup."

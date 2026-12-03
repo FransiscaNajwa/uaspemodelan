@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = BASE_DIR / "outputs"
 FIGURE_DIR = OUTPUT_DIR / "visualisasi"
 SUMMARY_PATH = OUTPUT_DIR / "simulation_summary.csv"
