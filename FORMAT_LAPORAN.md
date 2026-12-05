@@ -29,13 +29,17 @@ BAB 1 PENDAHULUAN
 
 BAB 2 MODEL DAN METODOLOGI
   2.1 Deskripsi Sistem
-  2.2 Data dan Parameter
-  2.3 Asumsi Model
-  2.4 Pemodelan Probabilistik dan Fitting Distribusi
-  2.5 Model Kedatangan
-  2.6 Discrete Event Simulation
-  2.7 Replikasi Monte Carlo dan Common Random Numbers
-  2.8 Teori Antrean untuk Validasi
+  2.2 Data dan Pengolahan
+  2.3 Parameter Hasil Pengolahan Data
+  2.4 Fitting Distribusi Probabilitas
+  2.5 Kategori Prioritas Panggilan
+  2.6 Asumsi dan Batasan Model
+  2.7 Model Konseptual
+  2.8 Rancangan Skenario Eksperimen
+  2.9 Metode Simulasi
+  2.10 Model Matematika dan Teori Antrean
+  2.11 Verifikasi dan Validasi
+  2.12 Indikator Kinerja
 
 BAB 3 IMPLEMENTASI DAN VERIFIKASI
   3.1 Lingkungan Komputasi
@@ -83,13 +87,53 @@ Halaman judul memuat judul, nama/NIM anggota, mata kuliah, program studi, instit
 
 ### BAB 2 — Model dan Metodologi (Anggota 1, konsultasi Anggota 2)
 
-- Terangkan dataset PhoneNow berisi 5.000 panggilan selama 90 hari. Kalibrasi laju dasar menggunakan paparan 90 × 9 jam, sekitar 6,1728 panggilan/jam.
-- Durasi layanan dianalisis pada 4.054 panggilan yang dijawab. Lima kandidat yang dibandingkan adalah Uniform, Weibull, Gamma, Lognormal, dan Eksponensial. Uniform(30, 420) detik lolos uji K-S bootstrap dan memiliki AIC terendah dalam kandidat layanan.
-- Jelaskan keterbatasan timestamp antar-kedatangan: timestamp sama dipertahankan sebagai interval nol; fitting kontinu dilakukan bersyarat pada interval positif dan tidak ada kandidat antar-kedatangan yang lolos K-S.
-- Diagnostik hitungan per jam menolak Poisson homogen dan menunjukkan intensitas antarjam berbeda. Karena itu model operasional menggunakan laju Poisson yang berubah per jam serta variasi intensitas harian Gamma-Poisson. Sebut ini sebagai model operasional berdasarkan hitungan data, bukan sebagai hasil fit eksponensial interarrival.
-- Jelaskan DES: event kedatangan, request agen, mulai layanan, selesai layanan, jam simulasi, FCFS, dan antrean prioritas.
-- Jelaskan Monte Carlo: 100 replikasi, seed `2026 + r` untuk `r=1..100` (2027–2126), CI 95%, serta common random numbers.
-- Paparkan teori antrean sebagai benchmark: Pollaczek–Khinchine untuk S1, Cobham untuk S2, dan Erlang C dengan koreksi Allen–Cunneen untuk S3/S5. S4 dinilai dengan pembandingan simulasi, karena rumus tertutup tidak digunakan.
+#### 2.1 Deskripsi Sistem
+
+Gambarkan alur panggilan dari kedatangan, menunggu bila agen sibuk, mulai layanan, hingga selesai. Jelaskan aturan FCFS dan Priority non-preemptive yang diuji. Jangan menyatakan aturan historis yang tidak tercatat dalam dataset sebagai fakta.
+
+#### 2.2 Data dan Pengolahan
+
+Dataset berisi sepuluh kolom: Call Id, Agent, Date, Time, Topic, Answered (Y/N), Resolved, Speed of answer in seconds, AvgTalkDuration, dan Satisfaction rating. Jelaskan penggabungan Date/Time, konversi AvgTalkDuration ke detik, pemisahan 4.054 panggilan dijawab dan 946 tidak dijawab, serta perhitungan hitungan per tanggal/jam dan interval antarbaris panggilan dalam tanggal yang sama. Timestamp sama dipertahankan sebagai interval nol. Sebutkan kolom yang tidak digunakan dalam model antrean.
+
+#### 2.3 Parameter Hasil Pengolahan Data
+
+Sajikan 5.000 panggilan selama 90 hari, proporsi dijawab/tidak dijawab, paparan 90 × 9 jam, λ dasar sekitar 6,1728 panggilan/jam, statistik layanan empiris, parameter Uniform operasional, proporsi P1/P2, dan beban penawaran. Beri label bahwa 1/λ ≈ 583 detik merupakan kebalikan laju agregat, bukan mean empiris interval timestamp. Bedakan statistik empiris dengan parameter distribusi yang dipakai model.
+
+#### 2.4 Fitting Distribusi Probabilitas
+
+Bandingkan lima kandidat layanan (Uniform, Weibull, Gamma, Lognormal, Eksponensial) pada 4.054 durasi layanan. Hasil terbaru: Uniform(30, 420) memiliki statistik K-S 0,0122, nilai kritis bootstrap 0,0201, p bootstrap 0,580, AIC 48.377,5, dan lolos K-S. Uji K-S memakai bootstrap parametrik 499 sampel dengan parameter di-fit ulang. Lokasi dan skala Uniform diestimasi; kandidat positif selain Uniform memakai loc=0. Interarrival diuji terpisah pada interval positif, dan tidak ada kandidat yang lolos K-S. Jelaskan bahwa keputusan fitting layanan dan model kedatangan merupakan dua hal berbeda.
+
+#### 2.5 Kategori Prioritas Panggilan
+
+Jelaskan P1 (Payment related dan Technical Support, 40,52%) dan P2 (topik lain, 59,48%). Dataset tidak mencatat kelas prioritas; pembagian tersebut adalah kebijakan eksperimen berdasarkan pertimbangan bisnis. Bedakan nilai historis kolom `Speed of answer in seconds` dari waktu tunggu antrean yang dihasilkan DES.
+
+#### 2.6 Asumsi dan Batasan Model
+
+Tuliskan bahwa waktu layanan Uniform(30, 420), server identik, kapasitas antrean tidak terbatas, abandonment tidak dimodelkan, prioritas non-preemptive, kedatangan berhenti pukul 18.00, dan panggilan yang sudah datang tetap diselesaikan. Simulasi operasional memakai laju kedatangan yang berubah per jam serta variasi intensitas harian Gamma-Poisson karena diagnostik menolak Poisson homogen. Timestamp kembar dan alasan panggilan `Answered=N` tidak dapat dijelaskan sepenuhnya oleh dataset. Bedakan asumsi simulasi operasional dari asumsi eksperimen validasi teori.
+
+#### 2.7 Model Konseptual
+
+Sajikan tabel entitas (panggilan), sumber daya (server/agen), input, variabel keadaan, dan output. Atribut panggilan dapat mencakup waktu datang, topik/kelas, waktu mulai dan selesai layanan, serta waktu tunggu. Variabel keadaan meliputi panjang antrean dan jumlah agen sibuk. Output mencakup waktu tunggu total/P1/P2, panjang antrean, utilisasi, SLA, serta jumlah panggilan dalam kohor yang selesai dilayani.
+
+#### 2.8 Rancangan Skenario Eksperimen
+
+Cantumkan lima skenario dari workbook: S1 FCFS c=1; S2 Priority c=1; S3 FCFS c=3; S4 Priority c=3; S5 FCFS c=8. Setiap skenario diuji pada k=1, 1,5, dan 2, sehingga ada 15 kombinasi dan 100 replikasi per kombinasi. S5 adalah label kapasitas 8 server pada workbook, bukan kapasitas historis yang terverifikasi dari dataset. Faktor k=3 tidak termasuk eksperimen utama; utilisasi rata-rata server tunggal akan melebihi 1, sehingga hanya dapat dibahas sebagai uji stres terpisah.
+
+#### 2.9 Metode Simulasi
+
+Jelaskan DES di SimPy: peristiwa utama kedatangan dan selesai layanan, request resource, mekanisme FCFS/Priority, serta monitor antrean tiap lima menit. Jendela kedatangan satu replikasi utama adalah 09.00–18.00 (32.400 detik); panggilan tersisa kemudian diselesaikan. Sebutkan 100 replikasi, seed `2026 + r` untuk r=1..100 (2027–2126), CI 95%, dan penggunaan seed sama lintas-skenario untuk common random numbers. Dalam implementasi, hazard kedatangan, pemilihan topik, dan layanan menggunakan generator utama yang sama; pengali intensitas harian menggunakan generator terpisah.
+
+#### 2.10 Model Matematika dan Teori Antrean
+
+Jelaskan λ, E[S], Var[S], E[S²], beban penawaran a=λE[S], dan utilisasi rata-rata per server ρ=a/c. Rumus pembanding: Pollaczek–Khinchine untuk S1, Cobham untuk P1/P2 pada S2, serta Erlang C dengan koreksi Allen–Cunneen untuk S3/S5. Klasifikasi dan rumus M/G/c berlaku pada eksperimen validasi Poisson homogen; model operasional memakai NHPP sehingga rumus steady-state tersebut hanya menjadi benchmark. S4 dievaluasi lewat pembandingan simulasi karena rumus teori tertutup tidak digunakan.
+
+#### 2.11 Verifikasi dan Validasi
+
+Verifikasi kode memeriksa waktu tunggu non-negatif, durasi layanan positif, identitas waktu selesai = datang + tunggu + layanan, dan konservasi panggilan dalam kohor pengukuran. Validasi membandingkan hasil fitting dan eksperimen warm-up terhadap rumus teori. Jelaskan hasil yang masuk dan tidak masuk CI 95% di BAB 4; jangan menyatakan semua rumus tervalidasi. Pemeriksaan konsistensi kode bukan bukti tunggal bahwa model mewakili kondisi nyata.
+
+#### 2.12 Indikator Kinerja
+
+Definisikan waktu tunggu sebagai waktu mulai layanan dikurangi waktu datang; laporkan keseluruhan dan P1/P2. Panjang antrean adalah jumlah panggilan yang sedang menunggu; nilai maksimum diperbarui pada setiap kedatangan. Rata-rata antrean dari monitor merupakan rata-rata cuplikan tiap lima menit, bukan integrasi waktu kontinu. Utilisasi dihitung dari waktu server sibuk yang beririsan dengan jendela ukur dibagi kapasitas × durasi jendela. SLA adalah proporsi panggilan dengan waktu tunggu ≤60 detik. Jika melaporkan throughput, bedakan jumlah panggilan kohor yang selesai dilayani dari laju penyelesaian per jam; semua panggilan yang dibangkitkan dalam model akhirnya diselesaikan.
 
 ### BAB 3 — Implementasi dan Verifikasi (Anggota 2)
 
@@ -99,13 +143,13 @@ Gunakan [BAB_3.md](BAB_3.md) sebagai draf khusus implementasi terkini. Jelaskan 
 
 Daftar skenario dibaca dari sheet `Skenario` pada workbook:
 
-| ID | Aturan antrean | Server (c) | Faktor beban |
-|---|---|---:|---|
-| S1 | FCFS | 1 | 1; 1,5; 2 |
-| S2 | Priority | 1 | 1; 1,5; 2 |
-| S3 | FCFS | 3 | 1; 1,5; 2 |
-| S4 | Priority | 3 | 1; 1,5; 2 |
-| S5 (real case) | FCFS | 8 | 1; 1,5; 2 |
+| ID             | Aturan antrean | Server (c) | Faktor beban |
+| -------------- | -------------- | ---------: | ------------ |
+| S1             | FCFS           |          1 | 1; 1,5; 2    |
+| S2             | Priority       |          1 | 1; 1,5; 2    |
+| S3             | FCFS           |          3 | 1; 1,5; 2    |
+| S4             | Priority       |          3 | 1; 1,5; 2    |
+| S5 (real case) | FCFS           |          8 | 1; 1,5; 2    |
 
 Dengan demikian terdapat 5 × 3 = 15 kombinasi; setiap kombinasi memiliki 100 replikasi. Faktor beban `k` mengalikan laju kedatangan. Sajikan rata-rata dan CI 95%, bukan hanya satu angka. KPI SLA menggunakan waktu tunggu **≤60 detik**. Gunakan grafik `outputs/visualisasi/` dan tabel terkait di `outputs/`.
 
