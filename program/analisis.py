@@ -36,11 +36,21 @@ CONFIG_SPECS = [
     ("S2", "S2", "Priority", 1, "S2: Priority (c=1)", C_CRIMSON),
     ("S3", "S3", "FCFS", 3, "S3: FCFS (c=3)", C_TEAL),
     ("S4", "S4", "Priority", 3, "S4: Priority (c=3)", C_AMBER),
-    ("S5-FCFS", "S5 (real case)", "FCFS", 8, "S5-FCFS: Real Case (c=8)", C_SLATE),
-    ("S5-Priority", "S5 (real case)", "Priority", 8, "S5-Priority: Real Case (c=8)", C_BLUE),
+    ("S5", "S5 (real case)", "FCFS", 8, "S5: FCFS Real Case (c=8)", C_SLATE),
+    ("S6", "S6 (real case)", "Priority", 8, "S6: Priority Real Case (c=8)", C_BLUE),
 ]
 
-CONFIG_KEY_MAP = {(sid, disc): key for key, sid, disc, _, _, _ in CONFIG_SPECS}
+CONFIG_KEY_MAP = {
+    ("S1", "FCFS"): "S1",
+    ("S2", "Priority"): "S2",
+    ("S3", "FCFS"): "S3",
+    ("S4", "Priority"): "S4",
+    ("S5 (real case)", "FCFS"): "S5",
+    ("S5", "FCFS"): "S5",
+    ("S5 (real case)", "Priority"): "S6",
+    ("S6 (real case)", "Priority"): "S6",
+    ("S6", "Priority"): "S6",
+}
 CONFIG_ORDER = [spec[0] for spec in CONFIG_SPECS]
 CONFIG_COLORS = {spec[0]: spec[5] for spec in CONFIG_SPECS}
 CONFIG_LABELS = {spec[0]: spec[4] for spec in CONFIG_SPECS}
@@ -190,10 +200,10 @@ def build_paired_comparisons(summary: pd.DataFrame) -> pd.DataFrame:
     pairs = [
         ("S2 vs S1 (Efek Priority pada c=1)", "S1", "S2"),
         ("S4 vs S3 (Efek Priority pada c=3)", "S3", "S4"),
-        ("S5-Priority vs S5-FCFS (Efek Priority pada c=8)", "S5-FCFS", "S5-Priority"),
+        ("S6 vs S5 (Efek Priority pada c=8)", "S5", "S6"),
         ("S3 vs S1 (Efek Server 1 ke 3, FCFS)", "S1", "S3"),
         ("S4 vs S2 (Efek Server 1 ke 3, Priority)", "S2", "S4"),
-        ("S4 vs S5-FCFS (3 Agen Priority vs 8 Agen Eksisting)", "S5-FCFS", "S4"),
+        ("S4 vs S5 (3 Agen Priority vs 8 Agen Eksisting)", "S5", "S4"),
     ]
     rows = []
     for label, key_base, key_alt in pairs:
@@ -279,7 +289,7 @@ def build_validation_summary(
     rows = []
     for _, st_row in st_df.iterrows():
         ckey = str(st_row["Config_Key"])
-        if ckey in {"S4", "S5-Priority"}:
+        if ckey in {"S4", "S6"}:
             continue
         k = float(st_row["Load_Factor"])
         op_row = op_df[(op_df["Config_Key"] == ckey) & (op_df["Load_Factor"] == k)].iloc[0]
@@ -377,7 +387,7 @@ def plot_1_boxplot(summary: pd.DataFrame, kpi: pd.DataFrame) -> None:
     ax0.grid(True, axis="y", alpha=0.3, color=C_GRID)
     ax0.legend(frameon=True, facecolor="white", edgecolor=C_GRID, loc="upper left", fontsize=9)
 
-    # Panel kanan: Multi-server c=3 (S3, S4) dan c=8 (S5-FCFS, S5-Priority)
+    # Panel kanan: Multi-server c=3 (S3, S4) dan c=8 (S5, S6)
     ax1 = axes[1]
     labels_1, data_1, colors_1 = [], [], []
     positions_1 = []
@@ -388,8 +398,8 @@ def plot_1_boxplot(summary: pd.DataFrame, kpi: pd.DataFrame) -> None:
         for ckey, short_lbl in [
             ("S3", "S3"),
             ("S4", "S4"),
-            ("S5-FCFS", "S5F"),
-            ("S5-Priority", "S5P"),
+            ("S5", "S5"),
+            ("S6", "S6"),
         ]:
             vals = summary[
                 (summary["Config_Key"] == ckey) & (summary["Load_Factor"] == k)
@@ -447,7 +457,7 @@ def plot_1_boxplot(summary: pd.DataFrame, kpi: pd.DataFrame) -> None:
     s34_max = float(kpi[kpi["Config_Key"].isin(["S3", "S4"])]["Wq_Mean_Sec"].max())
 
     ax1.set_title(
-        "Multi-Server: c=3 (S3, S4) dan c=8 (S5F: FCFS, S5P: Priority)",
+        "Multi-Server: c=3 (S3, S4) dan c=8 (S5: FCFS, S6: Priority)",
         fontweight="bold",
         fontsize=10.6,
     )
@@ -460,7 +470,7 @@ def plot_1_boxplot(summary: pd.DataFrame, kpi: pd.DataFrame) -> None:
         0.025,
         0.96,
         f"S3 & S4 (c=3): rata-rata tunggu {id_num(s34_min, 2)} s.d. {id_num(s34_max, 2)} detik (jauh di bawah SLA 60 detik)\n"
-        "S5F & S5P (c=8, real case): tepat 0,00 detik pada seluruh 600 replikasi (FCFS & Priority)",
+        "S5 & S6 (c=8, real case): tepat 0,00 detik pada seluruh 600 replikasi (FCFS & Priority)",
         transform=ax1.transAxes,
         va="top",
         ha="left",
@@ -517,8 +527,8 @@ def plot_2_dinamika_shift(summary: pd.DataFrame, monitor: pd.DataFrame) -> None:
             ("S2", "--", 1.9),
             ("S3", "-", 1.9),
             ("S4", "--", 1.7),
-            ("S5-FCFS", ":", 2.1),
-            ("S5-Priority", "-.", 1.7),
+            ("S5", ":", 2.1),
+            ("S6", "-.", 1.7),
         ]:
             sc_name = sc_lookup[(ckey, k)]
             sub = grouped[grouped["Scenario"] == sc_name].sort_values("Time_Sec")
@@ -568,7 +578,7 @@ def plot_2_dinamika_shift(summary: pd.DataFrame, monitor: pd.DataFrame) -> None:
         0.10,
         f"Sistem mulai kosong pukul 09:00 (laju Poisson homogen):\n"
         f"S1/S2 (c=1) naik hingga ~{id_num(peak_s1_k2, 2)} panggilan menjelang tutup;\n"
-        f"S3/S4 (c=3) bertahan ≤ {id_num(peak_s34_k2, 2)}; S5-FCFS & S5-Priority tetap 0,0",
+        f"S3/S4 (c=3) bertahan ≤ {id_num(peak_s34_k2, 2)}; S5 & S6 (c=8) tetap 0,0",
         transform=axes[1].transAxes,
         ha="right",
         va="bottom",
@@ -746,7 +756,7 @@ def plot_3_prioritas_dan_crn(kpi: pd.DataFrame, paired: pd.DataFrame) -> None:
         0.04,
         "CRN (100 seed identik) membuktikan prioritas aktif pada c=3\n"
         "pada k=1,5x & 2x (P1 turun signifikan, P2 naik, < 0,4 detik).\n"
-        "Pada c=8 (S5-Priority minus S5-FCFS), seluruh selisih = 0,00 detik.",
+        "Pada c=8 (S6 minus S5), seluruh selisih = 0,00 detik.",
         transform=ax1.transAxes,
         fontsize=7.9,
         va="bottom",
@@ -968,7 +978,7 @@ def plot_5_tradeoff_rekomendasi(kpi: pd.DataFrame) -> None:
         (
             float(k2_fcfs.loc[8, "Util_Mean_Pct"]),
             float(k2_fcfs.loc[8, "SLA_Mean_Pct"]),
-            f"c=8 (S5 FCFS/Prio, k=2x)\nUtil {id_num(k2_fcfs.loc[8, 'Util_Mean_Pct'], 1)}% | SLA 100%\n(kapasitas sangat longgar)",
+            f"c=8 (S5/S6, k=2x)\nUtil {id_num(k2_fcfs.loc[8, 'Util_Mean_Pct'], 1)}% | SLA 100%\n(kapasitas sangat longgar)",
             (3.5, 68.0),
             C_SLATE,
         ),
@@ -1020,7 +1030,7 @@ def plot_5_tradeoff_rekomendasi(kpi: pd.DataFrame) -> None:
         "S3\nFCFS\n(c=3)",
         "S4\nPrio\n(c=3)",
         "S5\nFCFS\n(c=8)",
-        "S5\nPrio\n(c=8)",
+        "S6\nPrio\n(c=8)",
     ]
     x = np.arange(len(names))
     w = 0.25
@@ -1124,8 +1134,8 @@ def create_queue_animation_gif(summary: pd.DataFrame, monitor: pd.DataFrame) -> 
         "S2": ("--", 2.1),
         "S3": ("-", 2.0),
         "S4": ("--", 1.8),
-        "S5-FCFS": (":", 2.2),
-        "S5-Priority": ("-.", 1.8),
+        "S5": (":", 2.2),
+        "S6": ("-.", 1.8),
     }
 
     lines = {}
@@ -1159,8 +1169,8 @@ def create_queue_animation_gif(summary: pd.DataFrame, monitor: pd.DataFrame) -> 
         "S2 (Prio, c=1)",
         "S3 (FCFS, c=3)",
         "S4 (Prio, c=3)",
-        "S5-FCFS (c=8)",
-        "S5-Prio (c=8)",
+        "S5 (FCFS, c=8)",
+        "S6 (Prio, c=8)",
     ]
     y_pos = np.arange(len(CONFIG_ORDER))[::-1]
     bars = ax_bar.barh(
@@ -1185,7 +1195,7 @@ def create_queue_animation_gif(summary: pd.DataFrame, monitor: pd.DataFrame) -> 
 
     fig.suptitle(
         "Animasi Simulasi Antrean Customer Service Digital PhoneNow (100 Replikasi, Beban Lonjakan k = 2x)\n"
-        f"1 agen (S1/S2) menumpuk hingga > 2 panggilan, 3 agen (S3/S4) tetap stabil ≤ {id_num(peak_s34, 2)}, dan 8 agen (S5) tepat 0,00",
+        f"1 agen (S1/S2) menumpuk hingga > 2 panggilan, 3 agen (S3/S4) tetap stabil ≤ {id_num(peak_s34, 2)}, dan 8 agen (S5/S6) tepat 0,00",
         fontsize=11.0,
         fontweight="bold",
         y=0.96,

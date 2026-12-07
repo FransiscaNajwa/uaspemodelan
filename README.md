@@ -39,7 +39,7 @@ python program\visualisasi_hasil.py
 python program\analisis.py
 ```
 
-Urutan tersebut menjalankan simulasi dan menghasilkan tabel analisis, menghitung ulang analisis dari CSV yang ada, memperbarui grafik pendukung, lalu menghasilkan ringkasan KPI 18 kombinasi, 6 uji berpasangan CRN (termasuk `S5-Priority` vs `S5-FCFS`), 5 grafik final BAB 4, dan animasi `outputs/visualisasi/6_animasi_dinamika_antrean.gif`. `simulasi_cs.py` juga menjalankan `analisis_model.py` secara otomatis setelah simulasi selesai.
+Urutan tersebut menjalankan simulasi dan menghasilkan tabel analisis, menghitung ulang analisis dari CSV yang ada, memperbarui grafik pendukung, lalu menghasilkan ringkasan KPI 18 kombinasi (`S1`–`S6`), 6 uji berpasangan CRN (termasuk `S6` vs `S5`), 5 grafik final BAB 4, dan animasi `outputs/visualisasi/6_animasi_dinamika_antrean.gif`. `simulasi_cs.py` juga menjalankan `analisis_model.py` secara otomatis setelah simulasi selesai.
 
 ## Catatan model
 
