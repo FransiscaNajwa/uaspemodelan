@@ -10,7 +10,7 @@ Panduan ini ditujukan untuk Anggota 1 dan Anggota 3 agar dapat menelusuri model 
 | **Anggota 2 — implementasi** | Menerjemahkan parameter menjadi DES, replikasi, dan keluaran terstruktur. | `program/simulasi_cs.py`, `program/analisis_model.py`, `program/visualisasi_hasil.py` |
 | **Anggota 3 — analisis dan laporan** | Memilih metrik yang menjawab pertanyaan proyek, membaca CI, membandingkan skenario, dan menyusun narasi/grafik BAB 4–5. | `outputs/simulation_summary.csv`, `outputs/simulation_confidence_intervals.csv`, `outputs/s4_priority_comparison.csv`, `outputs/visualisasi/`, `BAB_3.md` |
 
-**Penting untuk Anggota 1:** simulasi operasional sekarang memakai laju kedatangan yang berubah per jam dan intensitas harian Gamma-Poisson. Ini mengikuti pola hitungan data yang tidak sesuai Poisson homogen. Pastikan perubahan asumsi ini cocok dengan model konseptual yang akan ditulis di BAB 2. Rumus antrean klasik tetap diuji secara terpisah di eksperimen validasi Poisson homogen.
+**Catatan untuk Anggota 1:** simulasi operasional kini memakai waktu antar-kedatangan Eksponensial dengan laju konstan. Laju dasar dihitung dari 5.000 panggilan dibagi paparan 90 x 9 jam. Diagnostik dataset menolak Poisson homogen, sehingga asumsi laju konstan perlu disebutkan sebagai keterbatasan. Rumus antrean diperiksa pada eksperimen terpisah dengan warm-up.
 
 ## 2. Letak dan cara menjalankan program
 
@@ -22,11 +22,11 @@ python program\analisis_model.py
 python program\visualisasi_hasil.py
 ```
 
-1. `simulasi_cs.py` menjalankan 15 kombinasi skenario dari workbook, 100 replikasi tiap kombinasi, dan eksperimen validasi teori dengan warm-up. Skrip ini juga menjalankan analisis keluaran.
+1. `simulasi_cs.py` menjalankan 18 kombinasi skenario yang didefinisikan di `konfigurasi_simulasi.py`, 100 replikasi tiap kombinasi, dan eksperimen validasi teori dengan warm-up. Skrip ini juga menjalankan analisis keluaran.
 2. `analisis_model.py` menghitung ulang fitting, diagnostik kedatangan, CI, dan pembanding teori dari CSV simulasi yang sudah ada. Skrip ini tidak menjalankan DES utama.
 3. `visualisasi_hasil.py` membaca `simulation_summary.csv` dan `simulation_queue_monitor.csv`, lalu memperbarui grafik PNG dan `panduan_presentasi.md`. Skrip ini tidak menjalankan simulasi.
 
-Data, workbook, dan folder `outputs/` tetap berada di direktori utama. Ketiga skrip sudah memakai path relatif terhadap lokasi tersebut.
+Dataset, workbook referensi, dan folder `outputs/` tetap berada di direktori utama. Workbook hanya untuk rujukan; program membaca parameter eksperimen dari kode. Ketiga skrip sudah memakai path relatif terhadap lokasi tersebut.
 
 ## 3. Metode yang digunakan
 
@@ -40,7 +40,7 @@ Hasil layanan: Uniform(30, 420) lolos K-S (statistik 0,0122; p bootstrap 0,58) d
 
 Data berisi 90 hari, dengan 9 bin satu jam per hari dari pukul 09.00 sampai 18.00. Poisson homogen ditolak: indeks dispersi hitungan per jam 1,97 dan uji Pearson p < 1e-300. Intensitas antarjam juga berbeda (p=0,0363); hitungan harian memiliki indeks dispersi 1,85.
 
-Karena itu, DES operasional menggunakan **NHPP piecewise-constant**: di dalam satu jam, jeda kandidat dibangkitkan dengan hazard eksponensial; laju berubah setiap pergantian jam mengikuti rata-rata data. Pengali intensitas per shift mengikuti Gamma-Poisson agar variasi jumlah panggilan antarhari ikut terwakili. Faktor beban workbook mengalikan intensitas tersebut. Seed harian terpisah digunakan supaya faktor harian replikasi yang sama tetap sebanding antar-skenario.
+Walaupun diagnostik menunjukkan kedatangan tidak homogen, rancangan DES operasional menggunakan proses Poisson homogen. Waktu antar-kedatangan dibangkitkan dari Eksponensial dengan rate konstan lambda = 5.000/(90 x 9 x 3.600) = 0,001715 panggilan/detik. Faktor beban dari `konfigurasi_simulasi.py` mengalikan lambda. Variasi laju per jam dan intensitas harian tidak diterapkan dalam simulasi utama.
 
 Timestamp panggilan yang sama tidak dibuang. Dari 4.910 interval dalam tanggal yang sama, 2.579 bernilai nol; kandidat distribusi kontinu antar-kedatangan diuji secara kondisional pada 2.331 interval positif dan tidak ada yang lolos K-S. Jadi jangan menulis bahwa data membuktikan antar-kedatangan eksponensial. Rincian uji dan profil jam ada di `arrival_count_diagnostics.csv`, `arrival_hourly_counts.csv`, `arrival_hourly_bin_counts.csv`, dan `distribution_fit.csv`.
 
@@ -48,34 +48,34 @@ Timestamp panggilan yang sama tidak dibuang. Dari 4.910 interval dalam tanggal y
 
 SimPy menggerakkan waktu dari satu event ke event berikutnya, terutama kedatangan dan selesai layanan. `simpy.Resource` menerapkan FCFS; `simpy.PriorityResource` mendahulukan P1 dengan rank 0 atas P2 dengan rank 1. Layanan menggunakan Uniform(30, 420) detik. Panggilan yang belum selesai ketika jendela kedatangan ditutup tetap diselesaikan; abandonment tidak dimodelkan.
 
-Workbook menentukan 15 kombinasi: S1–S5, faktor beban 1/1,5/2, aturan FCFS/Priority, dan kapasitas 1/3/8 sesuai baris skenario. Data `simulation_results.csv` adalah catatan per panggilan; `simulation_queue_monitor.csv` adalah cuplikan keadaan sistem tiap lima menit.
+Modul kode `konfigurasi_simulasi.py` menentukan 18 kombinasi dari enam konfigurasi: S1 FCFS c=1; S2 Priority c=1; S3 FCFS c=3; S4 Priority c=3; serta S5 c=8 dengan FCFS dan Priority. Setiap konfigurasi memakai faktor beban 1/1,5/2. Data `simulation_results.csv` adalah catatan per panggilan; `simulation_queue_monitor.csv` adalah cuplikan keadaan sistem tiap lima menit.
 
 ### 3.4 Monte Carlo dan common random numbers
 
-Setiap kombinasi menjalani 100 replikasi. Seed replikasi adalah `2026 + r`, dengan `r=1..100` (2027–2126). Replikasi dengan seed yang sama memakai urutan dasar bilangan acak dan pengali intensitas harian yang sama antar-skenario; ini membantu perbandingan berpasangan. Rata-rata dan CI 95% dihitung dari nilai KPI antar-replikasi, bukan dari simpangan tiap panggilan.
+Setiap kombinasi menjalani 100 replikasi. Seed replikasi adalah `2026 + r`, dengan `r=1..100` (2027 sampai 2126). Seed yang sama digunakan lintas skenario untuk mendukung common random numbers; parameter intensitas Gamma-Poisson pada berkas diagnostik hanya statistik historis dan tidak digunakan dalam model ini. Rata-rata dan CI 95% dihitung dari nilai KPI antar-replikasi, bukan dari simpangan tiap panggilan.
 
 ### 3.5 Teori antrean sebagai pembanding
 
 - **S1, satu server FCFS:** Pollaczek–Khinchine untuk M/G/1.
 - **S2, satu server prioritas non-preemptive:** rumus Cobham untuk waktu tunggu P1, P2, dan gabungan.
 - **S3 dan S5, FCFS multi-server:** Erlang C dengan koreksi Allen–Cunneen; ini pendekatan.
-- **S4, prioritas multi-server:** tidak ada rumus tertutup yang digunakan; evaluasi dilakukan dengan pembandingan simulasi S4 Priority terhadap S3 FCFS pada kapasitas dan faktor beban sama.
+- **S4 dan S5 Priority, multi-server:** tidak ada rumus tertutup yang digunakan; S4 dibandingkan dengan S3 melalui replikasi berpasangan, sedangkan S5 Priority disajikan sebagai alternatif delapan server.
 
-Eksperimen validasi rumus dipisahkan dari model operasional: memakai Poisson homogen dengan λ rata-rata, satu shift warm-up 9 jam, lalu satu shift pengukuran 9 jam. Ini mencocokkan asumsi M/G dengan eksperimen validasi. Hasilnya tidak semuanya masuk CI 95%—khususnya S1 pada beban 2 dan S3 pada beban 1,5/2—sehingga jangan menyatakan semua rumus tervalidasi. Operasional NHPP dan validasi rumus menjawab pertanyaan berbeda.
+Eksperimen validasi rumus dipisahkan dari model operasional: memakai Poisson homogen dengan λ rata-rata, satu shift warm-up 9 jam, lalu satu shift pengukuran 9 jam. Ini mencocokkan asumsi M/G dengan eksperimen validasi. Hasilnya tidak semuanya masuk CI 95%—khususnya S1 pada beban 2 dan S3 pada beban 1,5/2—sehingga jangan menyatakan semua rumus tervalidasi. Eksperimen operasional mulai dari sistem kosong, sedangkan eksperimen validasi memberi warm-up sebelum pengukuran.
 
 ## 4. Panduan membaca CSV
 
 | Berkas | Isi dan cara membaca |
 |---|---|
-| `simulation_results.csv` | Satu baris per panggilan per skenario/replikasi. Gunakan untuk distribusi waktu tunggu, kelas, dan investigasi panggilan. Kunci pengelompokan utama: `Scenario_ID`, `Load_Factor`, `Replication`; `Call_ID` unik di dalam satu skenario/replikasi. Waktu dalam detik. |
-| `simulation_summary.csv` | Satu baris per replikasi-kombinasi (1.500 baris). KPI utama: kedatangan, tunggu total/P1/P2, SLA total/P1/P2, utilisasi, antrean maksimum, dan panggilan yang selesai setelah waktu tutup. Untuk membandingkan skenario, ringkas per `Scenario_ID` dan `Load_Factor`, jangan jumlahkan nilai rata-rata antarbaris. |
-| `simulation_confidence_intervals.csv` | Satu baris per kombinasi (15 baris). Kolom `*_Mean`, `*_CI95_Low`, `*_CI95_High` merangkum 100 replikasi. Jika CI dua skenario banyak tumpang-tindih, jangan langsung menyebut beda signifikan; untuk S4 gunakan tabel perbedaan berpasangan. |
+| `simulation_results.csv` | Satu baris per panggilan per skenario/replikasi. Gunakan untuk distribusi waktu tunggu, kelas, dan investigasi panggilan. Kunci pengelompokan utama: `Scenario_ID`, `Queue_Discipline`, `Load_Factor`, `Replication`; `Call_ID` unik di dalam satu skenario/replikasi. Waktu dalam detik. |
+| `simulation_summary.csv` | Satu baris per replikasi-kombinasi (1.800 baris). KPI utama: kedatangan, tunggu total/P1/P2, SLA total/P1/P2, utilisasi, antrean maksimum, dan panggilan yang selesai setelah waktu tutup. Untuk membandingkan skenario, ringkas per `Scenario_ID`, `Queue_Discipline`, dan `Load_Factor`, jangan jumlahkan nilai rata-rata antarbaris. |
+| `simulation_confidence_intervals.csv` | Satu baris per kombinasi (18 baris). Kolom `*_Mean`, `*_CI95_Low`, `*_CI95_High` merangkum 100 replikasi. Jika CI dua skenario banyak tumpang-tindih, jangan langsung menyebut beda signifikan; untuk S4 gunakan tabel perbedaan berpasangan. |
 | `distribution_fit.csv` | Kandidat, parameter, AIC, statistik K-S, p bootstrap, dan lolos/tidak. `n` interarrival hanya interval positif; lihat `n_interval_nol` dan `Proporsi_interval_nol`. |
 | `calibration_statistics.csv` | λ rata-rata, statistik layanan, CV, proporsi prioritas, serta ringkasan interarrival. Ini berisi input/kalibrasi, bukan KPI hasil simulasi. |
 | `arrival_count_diagnostics.csv` | Uji Poisson homogen, dispersi hitungan per jam/hari, dan uji kesamaan antarjam. p kecil menunjukkan asumsi homogen kurang cocok. |
-| `arrival_hourly_counts.csv` | Banyak panggilan dan faktor laju estimasi untuk tiap jam. Faktor 1 berarti sama dengan rata-rata seluruh jam. |
-| `arrival_hourly_bin_counts.csv` | 810 baris tanggal-jam, termasuk bin dengan nol kedatangan; sumber audit profil intensitas. |
-| `theoretical_validation.csv` | Teori dibandingkan dengan simulasi operasional satu shift. DES memakai NHPP; rumus λ konstan di sini hanya benchmark pendekatan. |
+| `arrival_hourly_counts.csv` | Profil data historis per jam untuk diagnostik; profil ini tidak digunakan sebagai pengali laju simulasi operasional yang kini konstan. |
+| `arrival_hourly_bin_counts.csv` | Hitungan historis per tanggal-jam, termasuk bin nol; digunakan untuk diagnostik pola kedatangan, bukan untuk membangkitkan laju per jam di model operasional. |
+| `theoretical_validation.csv` | Teori dibandingkan dengan simulasi operasional satu shift. Keduanya memakai kedatangan Poisson homogen; simulasi mulai kosong tanpa warm-up sehingga teori steady-state menjadi benchmark. |
 | `steady_state_validation_simulation.csv` | Ringkasan eksperimen Poisson homogen dengan warm-up, khusus untuk memeriksa rumus teori. 12 kombinasi × 100 replikasi. |
 | `steady_state_theoretical_validation.csv` | Membandingkan teori dengan CI eksperimen warm-up; cek juga kolom P1/P2 untuk S2. `True` berarti nilai teori masuk CI 95%, bukan bukti universal bahwa model benar. |
 | `s4_priority_comparison.csv` | Selisih S4 Priority minus S3 FCFS per replikasi yang dipasangkan menurut seed. Selisih negatif pada waktu tunggu berarti S4 lebih cepat; CI yang tidak mencakup nol menunjukkan bukti perbedaan pada taraf 5%. |
@@ -97,6 +97,6 @@ Titik grafik adalah rata-rata 100 replikasi dan batang galat adalah CI 95%. Peri
 
 ## 6. Berkas untuk ditinjau bersama
 
-- Anggota 1: verifikasi parameter, distribusi layanan, definisi P1/P2, model kedatangan NHPP, dan asumsi analitik.
+- Anggota 1: verifikasi parameter, distribusi layanan, definisi P1/P2, model kedatangan Poisson homogen, dan asumsi analitik.
 - Anggota 3: pilih KPI yang menjawab tujuan penelitian, gunakan CI dan perbandingan berpasangan untuk klaim, lalu jelaskan manfaat serta trade-off skenario.
 - Seluruh anggota: pastikan laporan membedakan **hasil simulasi operasional** dari **eksperimen validasi teori** dan menyebut abandonment tidak dimodelkan.

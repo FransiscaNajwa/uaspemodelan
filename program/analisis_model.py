@@ -1,15 +1,15 @@
 """Fitting distribusi, statistik kalibrasi, CI Monte Carlo, dan validasi teori antrean.
 
-File ini memakai dataset PhoneNow, parameter operasional pada workbook, serta hasil
+File ini memakai dataset PhoneNow, konfigurasi dari konfigurasi_simulasi.py, serta hasil
 replikasi ``outputs/simulation_summary.csv``. Dapat dijalankan langsung dengan:
     python analisis_model.py
 
 Rumus teori:
 - S1 M/G/1 FCFS: Pollaczek-Khinchine.
 - S2 M/G/1 non-preemptive priority: rumus Cobham untuk dua kelas.
-- S3/S5 M/G/c FCFS: Erlang C dengan koreksi Allen-Cunneen.
-- S4 Priority c=3: tidak diberi pembanding teori karena tidak ada rumus tertutup
-  sederhana yang dipakai dalam workbook; evaluasi dilakukan lewat simulasi.
+- S3 dan S5-FCFS M/G/c: Erlang C dengan koreksi Allen-Cunneen.
+- S4 Priority c=3 dan S5 Priority c=8: tidak diberi pembanding teori karena tidak ada rumus tertutup
+  sederhana yang digunakan; evaluasi dilakukan lewat simulasi.
 """
 
 from __future__ import annotations
@@ -23,18 +23,20 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from konfigurasi_simulasi import SimConfig, load_scenarios
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = BASE_DIR / "data" / "call-center-dataset" / "01 Call-Center-Dataset.xlsx"
-PARAMETER_PATH = BASE_DIR / "Parameter_Simulasi_Customer_Service.xlsx"
 OUTPUT_DIR = BASE_DIR / "outputs"
 
-OBSERVATION_DAYS = 90
-SHIFT_HOURS = 9.0
-SERVICE_MIN_SEC = 30.0
-SERVICE_MAX_SEC = 420.0
-SLA_SECONDS = 60.0
-HIGH_PRIORITY_TOPICS = ("Payment related", "Technical Support")
+SIM_CONFIG = SimConfig()
+OBSERVATION_DAYS = SIM_CONFIG.observation_days
+SHIFT_HOURS = SIM_CONFIG.shift_hours
+SERVICE_MIN_SEC = SIM_CONFIG.service_min_seconds
+SERVICE_MAX_SEC = SIM_CONFIG.service_max_seconds
+SLA_SECONDS = SIM_CONFIG.sla_seconds
+HIGH_PRIORITY_TOPICS = SIM_CONFIG.high_priority_topics
 KS_BOOTSTRAP_SAMPLES = 499
 FIT_DISTRIBUTIONS = (
     ("Uniform", stats.uniform),
@@ -141,7 +143,7 @@ def arrival_count_diagnostics(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataF
             ("Mean jumlah panggilan per hari", daily_mean, "panggilan/hari", "Hitungan pada 90 tanggal pengamatan"),
             ("Varians jumlah panggilan per hari", daily_variance, "panggilan^2", "Varians sampel hitungan harian"),
             ("Indeks dispersi harian", daily_dispersion, "rasio", "Varians harian / mean harian; Poisson homogen mengharapkan sekitar 1"),
-            ("Shape Gamma intensitas harian", daily_gamma_shape, "shape", "Kalibrasi Gamma-Poisson: shape=mean^2/(variance-mean), jika varians berlebih"),
+            ("Shape Gamma-Poisson historis (diagnostik saja)", daily_gamma_shape, "shape", "Statistik diagnostik hitungan harian; tidak dipakai untuk membangkitkan kedatangan DES"),
         ],
         columns=["Diagnostik", "Nilai", "Satuan", "Definisi"],
     )
@@ -271,8 +273,8 @@ def calibration_statistics(
         ("Jumlah panggilan", n_calls, "panggilan", "Dataset PhoneNow"),
         ("Panggilan dijawab", answered, "panggilan", "Dataset PhoneNow"),
         ("Panggilan tidak dijawab", not_answered, "panggilan", "Tidak dianggap abandonment"),
-        ("Lama pengamatan", OBSERVATION_DAYS, "hari", "Parameter workbook"),
-        ("Jam layanan per hari", SHIFT_HOURS, "jam", "Parameter workbook"),
+        ("Lama pengamatan", OBSERVATION_DAYS, "hari", "Konfigurasi kode"),
+        ("Jam layanan per hari", SHIFT_HOURS, "jam", "Konfigurasi kode"),
         ("Lambda dasar", lambda_base * 3600.0, "panggilan/jam", "Jumlah panggilan / paparan waktu"),
         ("Lambda dasar", lambda_base, "panggilan/detik", "Jumlah panggilan / paparan waktu"),
         ("Mean interarrival dalam tanggal", float(np.mean(interarrival_seconds)), "detik", "Jeda setiap panggilan dalam tanggal yang sama; jeda lintas tanggal dikeluarkan"),
@@ -281,8 +283,8 @@ def calibration_statistics(
         ("Proporsi interarrival nol", float(np.mean(interarrival_seconds == 0)), "proporsi", "Dilaporkan terpisah; fitting lima distribusi bersyarat pada interval positif"),
         ("Mean layanan empiris", float(np.mean(service_seconds)), "detik", "Durasi panggilan dijawab"),
         ("SD layanan empiris", float(np.std(service_seconds, ddof=1)), "detik", "Durasi panggilan dijawab"),
-        ("Layanan Uniform: minimum", a, "detik", "Parameter operasional workbook"),
-        ("Layanan Uniform: maksimum", b, "detik", "Parameter operasional workbook"),
+        ("Layanan Uniform: minimum", a, "detik", "Konfigurasi kode"),
+        ("Layanan Uniform: maksimum", b, "detik", "Konfigurasi kode"),
         ("E[S] model", service_mean_model, "detik", "Uniform(a,b): (a+b)/2"),
         ("Var[S] model", service_variance_model, "detik^2", "Uniform(a,b): (b-a)^2/12"),
         ("SD[S] model", service_sd_model, "detik", "Akar Var[S]"),
@@ -336,12 +338,17 @@ def theoretical_wait(
         wq_p1 = residual_work / (1.0 - rho_p1)
         wq_p2 = residual_work / ((1.0 - rho_p1) * (1.0 - offered_load))
         wq = high_share * wq_p1 + (1.0 - high_share) * wq_p2
-    elif stable and scenario_id in {"S3", "S5 (real case)"}:
+    elif stable and (
+        scenario_id == "S3"
+        or (scenario_id == "S5 (real case)" and discipline.strip().lower() == "fcfs")
+    ):
         model = "Erlang C + Allen-Cunneen M/G/c"
         p_wait = erlang_c(offered_load, agents)
         service_rate = 1.0 / mean_s
         wq = ((1.0 + cv_squared) / 2.0) * p_wait / (agents * service_rate - lam)
-    elif scenario_id == "S4":
+    elif scenario_id == "S4" or (
+        scenario_id == "S5 (real case)" and discipline.strip().lower() == "priority"
+    ):
         model = "Tidak ada rumus tertutup yang dipakai (Priority multi-server)"
 
     return {
@@ -399,18 +406,16 @@ def create_theory_validation(
     simulation_condition: str | None = None,
 ) -> pd.DataFrame:
     reps = summarize_replications(summary)
-    scenarios = pd.read_excel(PARAMETER_PATH, sheet_name="Skenario", header=2)
-    scenarios = scenarios.dropna(subset=["Skenario", "Aturan antrean", "Server (c)", "Faktor beban (k)"])
     theory_rows = [
         theoretical_wait(
-            str(row["Skenario"]),
-            str(row["Aturan antrean"]),
-            int(row["Server (c)"]),
-            float(row["Faktor beban (k)"]),
+            scenario.scenario_id,
+            scenario.queue_discipline,
+            scenario.agents,
+            scenario.load_factor,
             lambda_base,
             high_share,
         )
-        for _, row in scenarios.iterrows()
+        for scenario in load_scenarios()
     ]
     theory = pd.DataFrame(theory_rows)
     merged = theory.merge(
@@ -448,12 +453,12 @@ def create_theory_validation(
     )
     merged["Simulation_Condition"] = (
         simulation_condition
-        or "Satu shift 9 jam; sistem kosong; kedatangan NHPP piecewise per jam; tanpa warm-up"
+        or "Satu shift 9 jam; sistem kosong; kedatangan Poisson homogen; tanpa warm-up"
     )
     merged["Comparison_Note"] = (
         "Validasi khusus memakai Poisson homogen dan warm-up untuk menyamai asumsi teori; Allen-Cunneen tetap pendekatan."
         if simulation_condition
-        else "Simulasi operasional memakai profil NHPP per jam dan intensitas Gamma-Poisson harian; teori laju konstan menjadi benchmark pendekatan."
+        else "Simulasi operasional juga memakai Poisson homogen; perbandingan teori tetap memperhatikan kondisi awal kosong dan tidak adanya warm-up."
     )
     return merged
 
@@ -519,10 +524,10 @@ def analysis_method_notes() -> pd.DataFrame:
         ("Ketelitian p bootstrap", f"Resolusi Monte Carlo sekitar 1/{KS_BOOTSTRAP_SAMPLES + 1} = {1/(KS_BOOTSTRAP_SAMPLES + 1):.4f}; nilai p di dekat 0,05 perlu ditafsirkan hati-hati."),
         ("Parameter distribusi", "Uniform mengestimasi lokasi dan skala; Weibull, Gamma, Lognormal, dan Eksponensial difit dengan loc=0."),
         ("Interarrival nol", "Semua baris panggilan dipertahankan. Interval nol dilaporkan, sedangkan kandidat kontinu diuji bersyarat pada interval positif."),
-        ("Model kedatangan DES", "NHPP piecewise-constant: laju eksponensial per jam mengikuti profil frekuensi dataset 09.00–18.00, dikalikan intensitas Gamma-Poisson harian dan faktor beban workbook."),
-        ("Variasi kedatangan harian", "Setiap shift mendapat pengali Gamma-Poisson dengan mean 1 dan dispersi dikalibrasi dari hitungan harian; faktor pengali yang sama dipakai antar-skenario untuk seed replikasi sama."),
+        ("Model kedatangan DES", "Poisson homogen: waktu antar-kedatangan Eksponensial dengan rate konstan lambda hasil total panggilan dibagi paparan 90 x 9 jam, kemudian dikalikan faktor beban dari konfigurasi kode."),
+        ("Keterbatasan asumsi kedatangan", "Diagnostik data menolak Poisson homogen dan menunjukkan dispersi hitungan berlebih; model tetap memakai laju konstan sesuai rancangan eksperimen dan hasil ditafsirkan dengan batasan ini."),
         ("Panjang antrean maksimum", "Dihitung pada setiap event kedatangan setelah request masuk; monitor berkala hanya untuk deret waktu, bukan untuk menentukan maksimum."),
-        ("Validasi teori", "Eksperimen utama memakai NHPP dan intensitas harian. Validasi rumus terpisah memakai Poisson homogen dengan warm-up agar sesuai asumsi analitik; Allen-Cunneen tetap pendekatan, S4 tanpa rumus tertutup."),
+        ("Validasi teori", "Eksperimen operasional memakai Poisson homogen mulai dari sistem kosong; eksperimen pembanding teori memakai laju yang sama dengan warm-up 9 jam. Allen-Cunneen tetap pendekatan; Priority multi-server tidak memakai rumus tertutup."),
     ]
     return pd.DataFrame(rows, columns=["Topik", "Metode_dan_Batasan"])
 

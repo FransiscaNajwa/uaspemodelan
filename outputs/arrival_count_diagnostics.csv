@@ -13,4 +13,4 @@ p-value kesamaan intensitas antar jam,0.0362548030450388,p-value,p kecil menunju
 Mean jumlah panggilan per hari,55.55555555555556,panggilan/hari,Hitungan pada 90 tanggal pengamatan
 Varians jumlah panggilan per hari,102.6541822721598,panggilan^2,Varians sampel hitungan harian
 Indeks dispersi harian,1.8477752808988763,rasio,Varians harian / mean harian; Poisson homogen mengharapkan sekitar 1
-Shape Gamma intensitas harian,65.53099247792564,shape,"Kalibrasi Gamma-Poisson: shape=mean^2/(variance-mean), jika varians berlebih"
+Shape Gamma-Poisson historis (diagnostik saja),65.53099247792564,shape,Statistik diagnostik hitungan harian; tidak dipakai untuk membangkitkan kedatangan DES

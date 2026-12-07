@@ -2,7 +2,7 @@
 
 ## Workshop Pemodelan dan Simulasi
 
-Template ini diselaraskan dengan implementasi proyek antrean PhoneNow yang saat ini ada di repo. Struktur enam bab mengikuti format laporan proyek; angka dan asumsi pada naskah akhir tetap perlu dicocokkan dengan workbook serta keluaran terbaru.
+Template ini diselaraskan dengan implementasi proyek antrean PhoneNow yang saat ini ada di repo. Struktur enam bab mengikuti format laporan proyek; angka dan asumsi pada naskah akhir perlu dicocokkan dengan konfigurasi kode, workbook referensi, serta keluaran terbaru.
 
 ## Contoh judul
 
@@ -82,7 +82,7 @@ Halaman judul memuat judul, nama/NIM anggota, mata kuliah, program studi, instit
 
 - Jelaskan masalah antrean layanan pelanggan dan alasan kebijakan kapasitas/prioritas perlu dibandingkan.
 - Rumuskan pertanyaan yang bisa dijawab dengan KPI: waktu tunggu, SLA, utilisasi, antrean, serta perbedaan P1/P2.
-- Tujuan harus sesuai dengan eksperimen yang benar-benar dilakukan, yaitu 15 kombinasi workbook dan 100 replikasi per kombinasi.
+- Tujuan harus sesuai dengan eksperimen yang benar-benar dilakukan, yaitu 18 kombinasi konfigurasi kode dan 100 replikasi per kombinasi.
 - Batasi ruang lingkup: satu shift 9 jam, 90 hari data kalibrasi, abandonment tidak dimodelkan, serta panggilan yang tiba sebelum tutup tetap diselesaikan setelah jendela kedatangan berakhir.
 
 ### BAB 2 — Model dan Metodologi (Anggota 1, konsultasi Anggota 2)
@@ -109,7 +109,7 @@ Jelaskan P1 (Payment related dan Technical Support, 40,52%) dan P2 (topik lain, 
 
 #### 2.6 Asumsi dan Batasan Model
 
-Tuliskan bahwa waktu layanan Uniform(30, 420), server identik, kapasitas antrean tidak terbatas, abandonment tidak dimodelkan, prioritas non-preemptive, kedatangan berhenti pukul 18.00, dan panggilan yang sudah datang tetap diselesaikan. Simulasi operasional memakai laju kedatangan yang berubah per jam serta variasi intensitas harian Gamma-Poisson karena diagnostik menolak Poisson homogen. Timestamp kembar dan alasan panggilan `Answered=N` tidak dapat dijelaskan sepenuhnya oleh dataset. Bedakan asumsi simulasi operasional dari asumsi eksperimen validasi teori.
+Tuliskan bahwa waktu layanan Uniform(30, 420), server identik, kapasitas antrean tidak terbatas, abandonment tidak dimodelkan, prioritas non-preemptive, kedatangan berhenti pukul 18.00, dan panggilan yang sudah datang tetap diselesaikan. Simulasi operasional menggunakan waktu antar-kedatangan Eksponensial dengan rate konstan. Nyatakan bahwa ini adalah asumsi eksperimen karena diagnostik data menolak Poisson homogen; variasi laju per jam dan harian tidak dimasukkan ke model operasional. Timestamp kembar dan alasan panggilan `Answered=N` tidak dapat dijelaskan sepenuhnya oleh dataset. Bedakan asumsi simulasi operasional dari asumsi eksperimen validasi teori.
 
 #### 2.7 Model Konseptual
 
@@ -117,15 +117,15 @@ Sajikan tabel entitas (panggilan), sumber daya (server/agen), input, variabel ke
 
 #### 2.8 Rancangan Skenario Eksperimen
 
-Cantumkan lima skenario dari workbook: S1 FCFS c=1; S2 Priority c=1; S3 FCFS c=3; S4 Priority c=3; S5 FCFS c=8. Setiap skenario diuji pada k=1, 1,5, dan 2, sehingga ada 15 kombinasi dan 100 replikasi per kombinasi. S5 adalah label kapasitas 8 server pada workbook, bukan kapasitas historis yang terverifikasi dari dataset. Faktor k=3 tidak termasuk eksperimen utama; utilisasi rata-rata server tunggal akan melebihi 1, sehingga hanya dapat dibahas sebagai uji stres terpisah.
+Cantumkan enam konfigurasi: S1 FCFS c=1; S2 Priority c=1; S3 FCFS c=3; S4 Priority c=3; S5 FCFS c=8; dan varian S5 Priority c=8. Setiap konfigurasi diuji pada k=1, 1,5, dan 2, sehingga terdapat 18 kombinasi dengan 100 replikasi per kombinasi. S5 FCFS menjadi acuan delapan server; S5 Priority adalah alternatif kebijakan pada kapasitas yang sama.
 
 #### 2.9 Metode Simulasi
 
-Jelaskan DES di SimPy: peristiwa utama kedatangan dan selesai layanan, request resource, mekanisme FCFS/Priority, serta monitor antrean tiap lima menit. Jendela kedatangan satu replikasi utama adalah 09.00–18.00 (32.400 detik); panggilan tersisa kemudian diselesaikan. Sebutkan 100 replikasi, seed `2026 + r` untuk r=1..100 (2027–2126), CI 95%, dan penggunaan seed sama lintas-skenario untuk common random numbers. Dalam implementasi, hazard kedatangan, pemilihan topik, dan layanan menggunakan generator utama yang sama; pengali intensitas harian menggunakan generator terpisah.
+Jelaskan DES di SimPy: peristiwa utama kedatangan dan selesai layanan, request resource, mekanisme FCFS/Priority, serta monitor antrean tiap lima menit. Jendela kedatangan satu replikasi utama adalah 09.00–18.00 (32.400 detik); panggilan tersisa kemudian diselesaikan. Sebutkan 100 replikasi, seed `2026 + r` untuk r=1..100 (2027–2126), CI 95%, dan penggunaan seed sama lintas-skenario untuk common random numbers. Dalam implementasi, generator utama digunakan untuk waktu antar-kedatangan Eksponensial, pemilihan topik, dan durasi layanan Uniform; tidak ada generator intensitas harian terpisah.
 
 #### 2.10 Model Matematika dan Teori Antrean
 
-Jelaskan λ, E[S], Var[S], E[S²], beban penawaran a=λE[S], dan utilisasi rata-rata per server ρ=a/c. Rumus pembanding: Pollaczek–Khinchine untuk S1, Cobham untuk P1/P2 pada S2, serta Erlang C dengan koreksi Allen–Cunneen untuk S3/S5. Klasifikasi dan rumus M/G/c berlaku pada eksperimen validasi Poisson homogen; model operasional memakai NHPP sehingga rumus steady-state tersebut hanya menjadi benchmark. S4 dievaluasi lewat pembandingan simulasi karena rumus teori tertutup tidak digunakan.
+Jelaskan λ, E[S], Var[S], E[S²], beban penawaran a=λE[S], dan utilisasi rata-rata per server ρ=a/c. Rumus pembanding: Pollaczek–Khinchine untuk S1, Cobham untuk P1/P2 pada S2, serta Erlang C dengan koreksi Allen–Cunneen untuk S3/S5 FCFS. S5 Priority c=8 tidak memakai rumus teori tertutup dalam analisis. Klasifikasi dan rumus M/G/c berlaku pada eksperimen validasi Poisson homogen; model operasional memakai Poisson homogen, tetapi dimulai dari sistem kosong tanpa warm-up sehingga teori steady-state tetap menjadi benchmark. S4 dan S5 Priority dievaluasi melalui simulasi karena rumus teori tertutup Priority multi-server tidak digunakan.
 
 #### 2.11 Verifikasi dan Validasi
 
@@ -137,11 +137,11 @@ Definisikan waktu tunggu sebagai waktu mulai layanan dikurangi waktu datang; lap
 
 ### BAB 3 — Implementasi dan Verifikasi (Anggota 2)
 
-Gunakan [BAB_3.md](BAB_3.md) sebagai draf khusus implementasi terkini. Jelaskan fungsi tiga skrip di folder `program/`, path dataset/workbook, keluaran CSV, verifikasi timestamp dan konservasi entitas, definisi KPI, serta eksperimen validasi warm-up. Jangan memakai keterangan lama tentang shift 8 jam, 30 replikasi, Lognormal, atau skenario 8/10 agen.
+Gunakan [BAB_3.md](BAB_3.md) sebagai draf khusus implementasi terkini. Jelaskan fungsi tiga skrip dan modul konfigurasi di folder `program/`, path dataset, workbook sebagai referensi, keluaran CSV, verifikasi timestamp dan konservasi entitas, definisi KPI, serta eksperimen validasi warm-up. Jangan memakai keterangan lama tentang shift 8 jam, 30 replikasi, Lognormal, atau skenario 8/10 agen.
 
 ### BAB 4 — Eksperimen dan Hasil (Anggota 2 dan 3)
 
-Daftar skenario dibaca dari sheet `Skenario` pada workbook:
+Daftar skenario ditetapkan dalam modul `program/konfigurasi_simulasi.py`:
 
 | ID             | Aturan antrean | Server (c) | Faktor beban |
 | -------------- | -------------- | ---------: | ------------ |
@@ -150,12 +150,13 @@ Daftar skenario dibaca dari sheet `Skenario` pada workbook:
 | S3             | FCFS           |          3 | 1; 1,5; 2    |
 | S4             | Priority       |          3 | 1; 1,5; 2    |
 | S5 (real case) | FCFS           |          8 | 1; 1,5; 2    |
+| S5 (real case) | Priority       |          8 | 1; 1,5; 2    |
 
-Dengan demikian terdapat 5 × 3 = 15 kombinasi; setiap kombinasi memiliki 100 replikasi. Faktor beban `k` mengalikan laju kedatangan. Sajikan rata-rata dan CI 95%, bukan hanya satu angka. KPI SLA menggunakan waktu tunggu **≤60 detik**. Gunakan grafik `outputs/visualisasi/` dan tabel terkait di `outputs/`.
+Dengan demikian terdapat 6 × 3 = 18 kombinasi; setiap kombinasi memiliki 100 replikasi. Faktor beban `k` mengalikan laju kedatangan. Sajikan rata-rata dan CI 95%, bukan hanya satu angka. KPI SLA menggunakan waktu tunggu **≤60 detik**. Gunakan grafik `outputs/visualisasi/` dan tabel terkait di `outputs/`.
 
 Pisahkan dua analisis teori:
 
-1. `theoretical_validation.csv`: teori steady-state dibandingkan dengan simulasi operasional satu shift yang memakai laju kedatangan berubah.
+1. `theoretical_validation.csv`: teori steady-state dibandingkan dengan simulasi operasional satu shift yang memakai Poisson homogen dan mulai dari sistem kosong.
 2. `steady_state_theoretical_validation.csv`: validasi formula terpisah memakai Poisson homogen, satu shift warm-up 9 jam, lalu satu shift ukur 9 jam.
 
 Hasil validasi tidak semuanya berada dalam CI 95%. Nyatakan hasil yang cocok dan tidak cocok secara spesifik; jangan mengklaim seluruh rumus tervalidasi sempurna. Untuk S4, gunakan `s4_priority_comparison.csv` untuk menerangkan pergeseran waktu tunggu P1 dan P2.
