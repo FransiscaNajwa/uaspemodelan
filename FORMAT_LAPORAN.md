@@ -117,7 +117,7 @@ Sajikan tabel entitas (panggilan), sumber daya (server/agen), input, variabel ke
 
 #### 2.8 Rancangan Skenario Eksperimen
 
-Cantumkan enam konfigurasi: S1 FCFS c=1; S2 Priority c=1; S3 FCFS c=3; S4 Priority c=3; S5 FCFS c=8; dan varian S5 Priority c=8. Setiap konfigurasi diuji pada k=1, 1,5, dan 2, sehingga terdapat 18 kombinasi dengan 100 replikasi per kombinasi. S5 FCFS menjadi acuan delapan server; S5 Priority adalah alternatif kebijakan pada kapasitas yang sama.
+Cantumkan enam konfigurasi: S1 FCFS c=1; S2 Priority c=1; S3 FCFS c=3; S4 Priority c=3; S5 FCFS c=8; dan S6 Priority c=8. Setiap konfigurasi diuji pada k=1, 1,5, dan 2, sehingga terdapat 18 kombinasi dengan 100 replikasi per kombinasi. S5 FCFS menjadi acuan delapan server; S6 Priority adalah alternatif kebijakan pada kapasitas yang sama.
 
 #### 2.9 Metode Simulasi
 
@@ -125,11 +125,11 @@ Jelaskan DES di SimPy: peristiwa utama kedatangan dan selesai layanan, request r
 
 #### 2.10 Model Matematika dan Teori Antrean
 
-Jelaskan λ, E[S], Var[S], E[S²], beban penawaran a=λE[S], dan utilisasi rata-rata per server ρ=a/c. Rumus pembanding: Pollaczek–Khinchine untuk S1, Cobham untuk P1/P2 pada S2, serta Erlang C dengan koreksi Allen–Cunneen untuk S3/S5 FCFS. S5 Priority c=8 tidak memakai rumus teori tertutup dalam analisis. Klasifikasi dan rumus M/G/c berlaku pada eksperimen validasi Poisson homogen; model operasional memakai Poisson homogen, tetapi dimulai dari sistem kosong tanpa warm-up sehingga teori steady-state tetap menjadi benchmark. S4 dan S5 Priority dievaluasi melalui simulasi karena rumus teori tertutup Priority multi-server tidak digunakan.
+Jelaskan λ, E[S], Var[S], E[S²], beban penawaran a=λE[S], dan utilisasi rata-rata per server ρ=a/c. Rumus pembanding: Pollaczek–Khinchine untuk S1, Cobham untuk P1/P2 pada S2, serta Erlang C dengan koreksi Allen–Cunneen untuk S3 dan S5 FCFS. S4 dan S6 Priority dievaluasi melalui simulasi karena rumus teori tertutup Priority multi-server tidak digunakan. Simulasi operasional dan eksperimen validasi memakai waktu antar-kedatangan Eksponensial dengan laju konstan; eksperimen validasi menambahkan warm-up sebelum pengukuran.
 
 #### 2.11 Verifikasi dan Validasi
 
-Verifikasi kode memeriksa waktu tunggu non-negatif, durasi layanan positif, identitas waktu selesai = datang + tunggu + layanan, dan konservasi panggilan dalam kohor pengukuran. Validasi membandingkan hasil fitting dan eksperimen warm-up terhadap rumus teori. Jelaskan hasil yang masuk dan tidak masuk CI 95% di BAB 4; jangan menyatakan semua rumus tervalidasi. Pemeriksaan konsistensi kode bukan bukti tunggal bahwa model mewakili kondisi nyata.
+Verifikasi kode memeriksa waktu tunggu non-negatif, durasi layanan positif, identitas waktu selesai = datang + tunggu + layanan, dan konservasi panggilan dalam kohor pengukuran. Validasi mencakup fitting waktu layanan, diagnostik pola kedatangan, dan perbandingan eksperimen warm-up terhadap rumus teori. Jelaskan hasil yang masuk dan tidak masuk CI 95% di BAB 4; jangan menyatakan semua rumus tervalidasi. Pemeriksaan konsistensi kode bukan bukti tunggal bahwa model mewakili kondisi nyata.
 
 #### 2.12 Indikator Kinerja
 
@@ -150,14 +150,14 @@ Daftar skenario ditetapkan dalam modul `program/konfigurasi_simulasi.py`:
 | S3             | FCFS           |          3 | 1; 1,5; 2    |
 | S4             | Priority       |          3 | 1; 1,5; 2    |
 | S5 (real case) | FCFS           |          8 | 1; 1,5; 2    |
-| S5 (real case) | Priority       |          8 | 1; 1,5; 2    |
+| S6 (real case) | Priority       |          8 | 1; 1,5; 2    |
 
 Dengan demikian terdapat 6 × 3 = 18 kombinasi; setiap kombinasi memiliki 100 replikasi. Faktor beban `k` mengalikan laju kedatangan. Sajikan rata-rata dan CI 95%, bukan hanya satu angka. KPI SLA menggunakan waktu tunggu **≤60 detik**. Gunakan grafik `outputs/visualisasi/` dan tabel terkait di `outputs/`.
 
 Pisahkan dua analisis teori:
 
-1. `theoretical_validation.csv`: teori steady-state dibandingkan dengan simulasi operasional satu shift yang memakai Poisson homogen dan mulai dari sistem kosong.
-2. `steady_state_theoretical_validation.csv`: validasi formula terpisah memakai Poisson homogen, satu shift warm-up 9 jam, lalu satu shift ukur 9 jam.
+1. `theoretical_validation.csv`: teori steady-state dibandingkan dengan simulasi operasional satu shift yang memakai jeda Eksponensial berlaju konstan dan mulai dari sistem kosong.
+2. `steady_state_theoretical_validation.csv`: validasi formula terpisah memakai jeda Eksponensial berlaju konstan, satu shift warm-up 9 jam, lalu satu shift ukur 9 jam.
 
 Hasil validasi tidak semuanya berada dalam CI 95%. Nyatakan hasil yang cocok dan tidak cocok secara spesifik; jangan mengklaim seluruh rumus tervalidasi sempurna. Untuk S4, gunakan `s4_priority_comparison.csv` untuk menerangkan pergeseran waktu tunggu P1 dan P2.
 

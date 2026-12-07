@@ -38,14 +38,14 @@ class Scenario:
         return f"{self.scenario_id}: {self.queue_discipline} (c={self.agents}, k={self.load_factor:g})"
 
 
-# Enam konfigurasi sistem: S1-S4 dan S5 dengan FCFS maupun Priority.
+# Enam konfigurasi sistem: S1-S4, S5 FCFS, dan S6 Priority.
 SCENARIO_CONFIGS: tuple[tuple[str, str, int], ...] = (
     ("S1", "FCFS", 1),
     ("S2", "Priority", 1),
     ("S3", "FCFS", 3),
     ("S4", "Priority", 3),
     ("S5 (real case)", "FCFS", 8),
-    ("S5 (real case)", "Priority", 8),
+    ("S6 (real case)", "Priority", 8),
 )
 LOAD_FACTORS: tuple[float, ...] = (1.0, 1.5, 2.0)
 

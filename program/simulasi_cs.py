@@ -4,7 +4,7 @@ Konfigurasi eksperimen berada di konfigurasi_simulasi.py. Dataset kalibrasi:
 data/call-center-dataset/01 Call-Center-Dataset.xlsx.
 
 Semua 18 kombinasi konfigurasi kode dijalankan:
-S1-S5 dengan enam konfigurasi, termasuk S5 FCFS dan S5 Priority pada c=8, serta faktor beban 1/1.5/2.
+S1-S4, S5 FCFS, dan S6 Priority; masing-masing diuji pada faktor beban 1/1.5/2.
 
 Jalankan dari direktori mana pun dengan: python simulasi_cs.py
 Hasil ditulis ke folder outputs/.
@@ -31,7 +31,7 @@ OUTPUT_DIR = BASE_DIR / "outputs"
 def load_calibration(
     config: SimConfig,
 ) -> tuple[float, tuple[str, ...], np.ndarray, int]:
-    """Load constant Poisson arrival rate and empirical topic proportions."""
+    """Load constant exponential interarrival rate and empirical topic proportions."""
     if not DATA_PATH.exists():
         raise FileNotFoundError(
             f"Dataset tidak ditemukan: {DATA_PATH}\n"
@@ -290,7 +290,7 @@ def run_experiments(config: SimConfig) -> tuple[pd.DataFrame, pd.DataFrame, pd.D
 
 
 def run_steady_state_validation(config: SimConfig) -> pd.DataFrame:
-    """Validate formulas under their homogeneous-Poisson assumptions with warm-up."""
+    """Compare queueing formulas after warm-up under a constant exponential arrival rate."""
     arrival_rate, topics, topic_probs, _ = load_calibration(config)
     warmup_config = replace(config, warmup_seconds=config.shift_seconds)
     applicable = {
@@ -358,7 +358,7 @@ def main() -> None:
     print(
         "Validasi steady-state terpisah selesai: "
         f"warm-up {config.shift_hours:g} jam + pengukuran {config.shift_hours:g} jam, "
-        f"{len(steady_state_summaries)} replikasi-skenario dengan Poisson homogen untuk mencocokkan asumsi rumus."
+        f"{len(steady_state_summaries)} replikasi-skenario dengan jeda Eksponensial dan laju konstan untuk mencocokkan asumsi rumus."
     )
 
     # Lengkapi keluaran simulasi dengan fitting, CI Monte Carlo, dan validasi teori.

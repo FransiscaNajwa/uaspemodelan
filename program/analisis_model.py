@@ -8,7 +8,7 @@ Rumus teori:
 - S1 M/G/1 FCFS: Pollaczek-Khinchine.
 - S2 M/G/1 non-preemptive priority: rumus Cobham untuk dua kelas.
 - S3 dan S5-FCFS M/G/c: Erlang C dengan koreksi Allen-Cunneen.
-- S4 Priority c=3 dan S5 Priority c=8: tidak diberi pembanding teori karena tidak ada rumus tertutup
+- S4 Priority c=3 dan S6 Priority c=8: tidak diberi pembanding teori karena tidak ada rumus tertutup
   sederhana yang digunakan; evaluasi dilakukan lewat simulasi.
 """
 
@@ -347,7 +347,7 @@ def theoretical_wait(
         service_rate = 1.0 / mean_s
         wq = ((1.0 + cv_squared) / 2.0) * p_wait / (agents * service_rate - lam)
     elif scenario_id == "S4" or (
-        scenario_id == "S5 (real case)" and discipline.strip().lower() == "priority"
+        scenario_id == "S6 (real case)" and discipline.strip().lower() == "priority"
     ):
         model = "Tidak ada rumus tertutup yang dipakai (Priority multi-server)"
 
@@ -453,12 +453,12 @@ def create_theory_validation(
     )
     merged["Simulation_Condition"] = (
         simulation_condition
-        or "Satu shift 9 jam; sistem kosong; kedatangan Poisson homogen; tanpa warm-up"
+        or "Satu shift 9 jam; sistem kosong; waktu antar-kedatangan Eksponensial dengan laju konstan; tanpa warm-up"
     )
     merged["Comparison_Note"] = (
-        "Validasi khusus memakai Poisson homogen dan warm-up untuk menyamai asumsi teori; Allen-Cunneen tetap pendekatan."
+        "Validasi khusus memakai waktu antar-kedatangan Eksponensial dengan laju konstan dan warm-up untuk menyamai asumsi teori; Allen-Cunneen tetap pendekatan."
         if simulation_condition
-        else "Simulasi operasional juga memakai Poisson homogen; perbandingan teori tetap memperhatikan kondisi awal kosong dan tidak adanya warm-up."
+        else "Simulasi operasional juga memakai waktu antar-kedatangan Eksponensial dengan laju konstan; perbandingan teori tetap memperhatikan kondisi awal kosong dan tidak adanya warm-up."
     )
     return merged
 
@@ -524,10 +524,10 @@ def analysis_method_notes() -> pd.DataFrame:
         ("Ketelitian p bootstrap", f"Resolusi Monte Carlo sekitar 1/{KS_BOOTSTRAP_SAMPLES + 1} = {1/(KS_BOOTSTRAP_SAMPLES + 1):.4f}; nilai p di dekat 0,05 perlu ditafsirkan hati-hati."),
         ("Parameter distribusi", "Uniform mengestimasi lokasi dan skala; Weibull, Gamma, Lognormal, dan Eksponensial difit dengan loc=0."),
         ("Interarrival nol", "Semua baris panggilan dipertahankan. Interval nol dilaporkan, sedangkan kandidat kontinu diuji bersyarat pada interval positif."),
-        ("Model kedatangan DES", "Poisson homogen: waktu antar-kedatangan Eksponensial dengan rate konstan lambda hasil total panggilan dibagi paparan 90 x 9 jam, kemudian dikalikan faktor beban dari konfigurasi kode."),
-        ("Keterbatasan asumsi kedatangan", "Diagnostik data menolak Poisson homogen dan menunjukkan dispersi hitungan berlebih; model tetap memakai laju konstan sesuai rancangan eksperimen dan hasil ditafsirkan dengan batasan ini."),
+        ("Model kedatangan DES", "Waktu antar-kedatangan Eksponensial dengan rate konstan lambda hasil total panggilan dibagi paparan 90 x 9 jam, kemudian dikalikan faktor beban dari konfigurasi kode."),
+        ("Keterbatasan asumsi kedatangan", "Diagnostik data menunjukkan dispersi hitungan berlebih dan indikasi perbedaan antarjam; model tetap memakai laju konstan sesuai rancangan eksperimen dan hasil ditafsirkan dengan batasan ini."),
         ("Panjang antrean maksimum", "Dihitung pada setiap event kedatangan setelah request masuk; monitor berkala hanya untuk deret waktu, bukan untuk menentukan maksimum."),
-        ("Validasi teori", "Eksperimen operasional memakai Poisson homogen mulai dari sistem kosong; eksperimen pembanding teori memakai laju yang sama dengan warm-up 9 jam. Allen-Cunneen tetap pendekatan; Priority multi-server tidak memakai rumus tertutup."),
+        ("Validasi teori", "Eksperimen operasional memakai jeda Eksponensial dengan laju konstan mulai dari sistem kosong; eksperimen pembanding teori memakai laju yang sama dengan warm-up 9 jam. Allen-Cunneen tetap pendekatan; Priority multi-server tidak memakai rumus tertutup."),
     ]
     return pd.DataFrame(rows, columns=["Topik", "Metode_dan_Batasan"])
 
@@ -565,7 +565,7 @@ def run_model_analysis() -> dict[str, Path]:
         high_share,
         simulation_condition=(
             "Validasi rumus terpisah; satu shift warm-up (9 jam) + satu shift ukur (9 jam); "
-            "kedatangan Poisson homogen dengan lambda rata-rata; KPI hanya dari kohor shift ukur"
+            "waktu antar-kedatangan Eksponensial dengan lambda konstan; KPI hanya dari kohor shift ukur"
         ),
     )
     s4_comparison = compare_s4_priority_with_s3_fcfs(simulation_summary)

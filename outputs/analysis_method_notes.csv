@@ -3,7 +3,7 @@ Uji K-S,Bootstrap parametrik 499 sampel; parameter di-fit ulang; seed bootstrap 
 Ketelitian p bootstrap,"Resolusi Monte Carlo sekitar 1/500 = 0.0020; nilai p di dekat 0,05 perlu ditafsirkan hati-hati."
 Parameter distribusi,"Uniform mengestimasi lokasi dan skala; Weibull, Gamma, Lognormal, dan Eksponensial difit dengan loc=0."
 Interarrival nol,"Semua baris panggilan dipertahankan. Interval nol dilaporkan, sedangkan kandidat kontinu diuji bersyarat pada interval positif."
-Model kedatangan DES,"Poisson homogen: waktu antar-kedatangan Eksponensial dengan rate konstan lambda hasil total panggilan dibagi paparan 90 x 9 jam, kemudian dikalikan faktor beban dari konfigurasi kode."
-Keterbatasan asumsi kedatangan,Diagnostik data menolak Poisson homogen dan menunjukkan dispersi hitungan berlebih; model tetap memakai laju konstan sesuai rancangan eksperimen dan hasil ditafsirkan dengan batasan ini.
+Model kedatangan DES,"Waktu antar-kedatangan Eksponensial dengan rate konstan lambda hasil total panggilan dibagi paparan 90 x 9 jam, kemudian dikalikan faktor beban dari konfigurasi kode."
+Keterbatasan asumsi kedatangan,Diagnostik data menunjukkan dispersi hitungan berlebih dan indikasi perbedaan antarjam; model tetap memakai laju konstan sesuai rancangan eksperimen dan hasil ditafsirkan dengan batasan ini.
 Panjang antrean maksimum,"Dihitung pada setiap event kedatangan setelah request masuk; monitor berkala hanya untuk deret waktu, bukan untuk menentukan maksimum."
-Validasi teori,Eksperimen operasional memakai Poisson homogen mulai dari sistem kosong; eksperimen pembanding teori memakai laju yang sama dengan warm-up 9 jam. Allen-Cunneen tetap pendekatan; Priority multi-server tidak memakai rumus tertutup.
+Validasi teori,Eksperimen operasional memakai jeda Eksponensial dengan laju konstan mulai dari sistem kosong; eksperimen pembanding teori memakai laju yang sama dengan warm-up 9 jam. Allen-Cunneen tetap pendekatan; Priority multi-server tidak memakai rumus tertutup.

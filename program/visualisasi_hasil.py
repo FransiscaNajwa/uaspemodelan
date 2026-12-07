@@ -18,7 +18,7 @@ FIGURE_DIR = OUTPUT_DIR / "visualisasi"
 SUMMARY_PATH = OUTPUT_DIR / "simulation_summary.csv"
 MONITOR_PATH = OUTPUT_DIR / "simulation_queue_monitor.csv"
 
-SCENARIO_ORDER = ["S1", "S2", "S3", "S4", "S5 (real case)"]
+SCENARIO_ORDER = ["S1", "S2", "S3", "S4", "S5 (real case)", "S6 (real case)"]
 FACTOR_ORDER = [1.0, 1.5, 2.0]
 COLORS = {
     "S1": "#2563eb",
@@ -26,6 +26,7 @@ COLORS = {
     "S3": "#059669",
     "S4": "#9333ea",
     "S5 (real case)": "#475569",
+    "S6 (real case)": "#d97706",
 }
 
 
@@ -139,7 +140,7 @@ def plot_metric_by_server(
             ax.text(
                 0.04,
                 0.72,
-                "S5: 0 detik untuk semua k\nNilai nol = hasil simulasi,\nbukan data yang hilang",
+                "S5 FCFS dan S6 Priority: 0 detik\nuntuk semua k. Nilai nol adalah\nhasil simulasi, bukan data hilang.",
                 ha="left",
                 va="top",
                 transform=ax.transAxes,
@@ -238,7 +239,7 @@ def plot_priority_wait(summary: pd.DataFrame) -> None:
             ax.text(
                 0.04,
                 0.72,
-                "S5 (FCFS): P1 dan P2\n0 detik pada semua k.\nNilai nol = hasil, bukan data hilang.",
+                "S5 (FCFS) dan S6 (Priority):\nP1 dan P2 menunggu 0 detik\npada semua k.",
                 transform=ax.transAxes,
                 va="top",
                 fontsize=9,
@@ -283,7 +284,7 @@ def plot_queue_dynamics(summary: pd.DataFrame, monitor: pd.DataFrame) -> None:
     ax.text(
         0.99,
         0.06,
-        "Garis S5 (8 agen) berada di 0: antrean tidak terbentuk pada k=1.",
+        "S5 FCFS dan S6 Priority (8 agen) berada di 0: antrean tidak terbentuk pada k=1.",
         ha="right",
         va="bottom",
         transform=ax.transAxes,
@@ -307,8 +308,8 @@ def write_presentation_guide(summary: pd.DataFrame) -> None:
         "",
         "## Cara membaca sumbu dan tanda",
         "",
-        "- Panel 1, 3, dan 8 agen membandingkan kapasitas server. S1/S2 memakai 1 agen, S3/S4 memakai 3 agen, dan S5 adalah kondisi real case dengan 8 agen.",
-        "- S1 dan S3 memakai FCFS; S2 dan S4 memakai Priority. S5 memakai FCFS.",
+        "- Panel 1, 3, dan 8 agen membandingkan kapasitas server. S1/S2 memakai 1 agen, S3/S4 memakai 3 agen, S5 FCFS menjadi acuan 8 agen, dan S6 Priority adalah alternatif kebijakan pada kapasitas yang sama.",
+        "- S1, S3, dan S5 memakai FCFS; S2, S4, dan S6 memakai Priority.",
         "- Faktor beban k=1 adalah laju kedatangan dasar; k=1,5 dan k=2 berarti laju kedatangan dikalikan 1,5 dan 2.",
         "- Setiap titik merangkum 100 replikasi. Batang galat menunjukkan interval kepercayaan 95% untuk rata-rata.",
         "- P1 adalah Payment related dan Technical Support; P2 adalah topik lain. P1/P2 merupakan aturan eksperimen, bukan label asli dataset.",
@@ -316,18 +317,18 @@ def write_presentation_guide(summary: pd.DataFrame) -> None:
         "## Narasi singkat per grafik",
         "",
         "### 1. Waktu tunggu",
-        f"Pada S1 (FCFS, 1 agen), waktu tunggu naik dari {fmt(mean('S1', 1.0, 'Avg_Wait_All_Sec'))} detik saat k=1 menjadi {fmt(mean('S1', 2.0, 'Avg_Wait_All_Sec'))} detik saat k=2. Pada S3 (FCFS, 3 agen), waktu tunggu di k=2 sekitar {fmt(mean('S3', 2.0, 'Avg_Wait_All_Sec'))} detik; pada S5 (8 agen), hasilnya {fmt(mean('S5 (real case)', 2.0, 'Avg_Wait_All_Sec'))} detik. Artinya, kapasitas yang lebih besar menahan antrean pada beban yang diuji.",
+        f"Pada S1 (FCFS, 1 agen), waktu tunggu naik dari {fmt(mean('S1', 1.0, 'Avg_Wait_All_Sec'))} detik saat k=1 menjadi {fmt(mean('S1', 2.0, 'Avg_Wait_All_Sec'))} detik saat k=2. Pada S3 (FCFS, 3 agen), waktu tunggu di k=2 sekitar {fmt(mean('S3', 2.0, 'Avg_Wait_All_Sec'))} detik; pada S5 FCFS dan S6 Priority (8 agen), hasilnya masing-masing {fmt(mean('S5 (real case)', 2.0, 'Avg_Wait_All_Sec'))} dan {fmt(mean('S6 (real case)', 2.0, 'Avg_Wait_All_Sec'))} detik.",
         "Pada panel 1 agen, garis putus-putus 60 detik adalah ambang SLA. Priority tidak banyak mengubah rata-rata tunggu total; manfaatnya terlihat dengan membandingkan waktu tunggu P1 dan P2 pada grafik prioritas.",
-        "S5 ditampilkan dengan label angka walaupun garis waktu tunggunya berada tepat di nol. Ini hasil simulasi: pada semua faktor yang diuji, antrean tidak terbentuk untuk 8 agen.",
+        "S5 FCFS dan S6 Priority ditampilkan dengan label angka walaupun waktu tunggunya nol. Ini hasil simulasi: antrean tidak terbentuk pada kapasitas 8 agen untuk faktor beban yang diuji.",
         "",
         "### 2. Kepatuhan SLA",
-        f"Pada k=2, S1 hanya mencapai {fmt(mean('S1', 2.0, 'SLA_Compliance_Pct'))}% kepatuhan. S3 mencapai {fmt(mean('S3', 2.0, 'SLA_Compliance_Pct'))}%, sedangkan S5 mencapai {fmt(mean('S5 (real case)', 2.0, 'SLA_Compliance_Pct'))}%. Semakin tinggi nilainya, semakin banyak panggilan yang menunggu tidak lebih dari 60 detik.",
+        f"Pada k=2, S1 mencapai {fmt(mean('S1', 2.0, 'SLA_Compliance_Pct'))}% kepatuhan, S3 {fmt(mean('S3', 2.0, 'SLA_Compliance_Pct'))}%, S5 FCFS {fmt(mean('S5 (real case)', 2.0, 'SLA_Compliance_Pct'))}%, dan S6 Priority {fmt(mean('S6 (real case)', 2.0, 'SLA_Compliance_Pct'))}%. Semakin tinggi nilainya, semakin banyak panggilan yang menunggu tidak lebih dari 60 detik.",
         "",
         "### 3. Utilisasi agen",
-        f"Pada k=2, utilisasi S1 sekitar {fmt(mean('S1', 2.0, 'Agent_Utilization_Pct'))}%, S3 sekitar {fmt(mean('S3', 2.0, 'Agent_Utilization_Pct'))}%, dan S5 sekitar {fmt(mean('S5 (real case)', 2.0, 'Agent_Utilization_Pct'))}%. Penambahan server menurunkan porsi kapasitas yang terpakai. Ini menunjukkan kapasitas cadangan, bukan otomatis bahwa server tambahan lebih efisien dari sisi biaya.",
+        f"Pada k=2, utilisasi S1 sekitar {fmt(mean('S1', 2.0, 'Agent_Utilization_Pct'))}%, S3 {fmt(mean('S3', 2.0, 'Agent_Utilization_Pct'))}%, S5 FCFS {fmt(mean('S5 (real case)', 2.0, 'Agent_Utilization_Pct'))}%, dan S6 Priority {fmt(mean('S6 (real case)', 2.0, 'Agent_Utilization_Pct'))}%. Utilisasi rendah pada 8 agen menunjukkan kapasitas cadangan; biaya operasional tidak dihitung.",
         "",
         "### 4. Waktu tunggu P1 dan P2",
-        f"Grafik ini memuat P1/P2 untuk semua ID. Pada S2 (Priority, 1 agen) saat k=1, P1 menunggu {fmt(mean('S2', 1.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 1.0, 'Avg_Wait_P2_Sec'))} detik. Pada k=2, P1 {fmt(mean('S2', 2.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 2.0, 'Avg_Wait_P2_Sec'))} detik. S5 (8 agen, FCFS) juga ditampilkan: P1 dan P2 sama-sama 0 detik pada semua k. Trade-off prioritas terlihat dari P1 menunggu lebih singkat sementara P2 dapat menunggu lebih lama.",
+        f"Grafik ini memuat P1/P2 untuk semua konfigurasi. Pada S2 (Priority, 1 agen) saat k=1, P1 menunggu {fmt(mean('S2', 1.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 1.0, 'Avg_Wait_P2_Sec'))} detik. Pada k=2, P1 {fmt(mean('S2', 2.0, 'Avg_Wait_P1_Sec'))} detik dan P2 {fmt(mean('S2', 2.0, 'Avg_Wait_P2_Sec'))} detik. Pada S5 FCFS dan S6 Priority (8 agen), P1/P2 sama-sama tidak menunggu pada faktor beban yang diuji.",
         "",
         "### 5. Dinamika antrean",
         "Grafik ini hanya menampilkan faktor dasar k=1 supaya tidak terlalu padat. Sumbu X adalah jam shift dan sumbu Y adalah rata-rata panjang antrean pada cuplikan tiap lima menit, dirata-ratakan dari replikasi.",

@@ -38,7 +38,7 @@ Dengan pemisahan tersebut, simulasi dapat dijalankan untuk memperbarui hasil eks
 
 Satu panggilan melewati event kedatangan, permintaan resource, mulai layanan, dan selesai layanan. Jam SimPy bergerak ke waktu event berikutnya, bukan bertambah dengan langkah waktu tetap. Waktu tunggu dihitung dari kedatangan sampai layanan dimulai; waktu layanan dibangkitkan dari Uniform(30, 420) detik.
 
-`simpy.Resource` menerapkan FCFS dan `simpy.PriorityResource` menerapkan urutan prioritas non-preemptive: P1 memiliki rank 0 dan P2 rank 1. Daftar skenario disimpan di `program/konfigurasi_simulasi.py`: S1 FCFS c=1; S2 Priority c=1; S3 FCFS c=3; S4 Priority c=3; serta S5 c=8 dengan FCFS dan Priority. Enam konfigurasi diuji pada faktor beban 1, 1,5, dan 2 sehingga ada 18 kombinasi.
+`simpy.Resource` menerapkan FCFS dan `simpy.PriorityResource` menerapkan urutan prioritas non-preemptive: P1 memiliki rank 0 dan P2 rank 1. Daftar skenario disimpan di `program/konfigurasi_simulasi.py`: S1 FCFS c=1; S2 Priority c=1; S3 FCFS c=3; S4 Priority c=3; S5 FCFS c=8; dan S6 Priority c=8. Enam konfigurasi diuji pada faktor beban 1, 1,5, dan 2 sehingga ada 18 kombinasi.
 
 Kedatangan berhenti setelah jendela shift 9 jam, tetapi panggilan yang sudah tiba tetap diproses sampai selesai. Utilisasi dihitung sebagai waktu agen sibuk yang beririsan dengan jendela ukur dibagi kapasitas agen × lama jendela. Panjang antrean maksimum diperbarui pada setiap event kedatangan setelah request resource masuk; nilai ini tidak bergantung pada monitor berkala lima menit.
 
@@ -52,9 +52,9 @@ CI 95% dihitung dari KPI antar-replikasi menggunakan distribusi t. KPI yang diri
 
 Kode memeriksa kesesuaian waktu (Departure = Arrival + Wait + Service), waktu tunggu non-negatif, layanan positif, dan konservasi panggilan yang masuk ke kohor pengukuran. Tabel KPI juga mendefinisikan SLA sebagai tunggu ≤60 detik, utilisasi berdasarkan overlap waktu, dan panjang antrean hanya untuk entitas yang sedang menunggu.
 
-Rumus antrean digunakan sebagai benchmark: Pollaczek–Khinchine untuk S1 M/G/1, Cobham untuk S2 prioritas satu server, serta Erlang C dengan koreksi Allen–Cunneen untuk S3 dan S5. S4 dinilai melalui perbandingan berpasangan S4 Priority (c=3) terhadap S3 FCFS (c=3) pada seed dan faktor beban sama; tidak ada rumus tertutup S4 yang digunakan.
+Rumus antrean digunakan sebagai benchmark: Pollaczek–Khinchine untuk S1 M/G/1, Cobham untuk S2 prioritas satu server, serta Erlang C dengan koreksi Allen–Cunneen untuk S3 dan S5 FCFS. S4 dan S6 Priority multi-server tidak menggunakan rumus teori tertutup dalam program. S4 juga dibandingkan dengan S3 melalui replikasi berpasangan pada seed dan faktor beban yang sama.
 
-Validasi rumus dilakukan pada eksperimen terpisah dengan satu shift warm-up 9 jam dan satu shift pengukuran 9 jam, 100 replikasi per kombinasi. Kedatangannya Poisson homogen dengan λ rata-rata agar sesuai asumsi rumus. Hasil validasi tidak seluruhnya masuk CI 95%: S1 pada faktor 2 berada sedikit di luar; nilai teori S2 P1/P2 masuk CI untuk semua faktor, tetapi hasil gabungan pada faktor 2 di luar; S3 masuk CI pada faktor 1, sedangkan faktor 1,5 dan 2 di luar. Allen–Cunneen merupakan pendekatan. Oleh sebab itu, hasil ini tidak dinyatakan sebagai validasi sempurna. Eksperimen operasional dan validasi berbeda pada kondisi awal: operasional mulai kosong tanpa warm-up, sedangkan validasi memiliki warm-up.
+Validasi rumus dilakukan pada eksperimen terpisah dengan satu shift warm-up 9 jam dan satu shift pengukuran 9 jam, 100 replikasi per kombinasi. Waktu antar-kedatangan dibangkitkan dari Eksponensial dengan laju konstan, sama seperti model operasional; perbedaannya adalah validasi memakai warm-up. Hasil validasi tidak seluruhnya masuk CI 95%: S1 pada faktor 2 berada di luar; nilai teori S2 P1/P2 masuk CI untuk semua faktor, tetapi hasil gabungan pada faktor 2 di luar; S3 masuk CI pada faktor 1, sedangkan faktor 1,5 dan 2 di luar. Allen–Cunneen merupakan pendekatan. Oleh sebab itu, hasil ini tidak dinyatakan sebagai validasi sempurna.
 
 ## 3.6 Berkas keluaran
 
@@ -67,7 +67,7 @@ Validasi rumus dilakukan pada eksperimen terpisah dengan satu shift warm-up 9 ja
 | `outputs/distribution_fit.csv`, `calibration_statistics.csv` | Hasil fitting dan parameter kalibrasi. |
 | `outputs/arrival_count_diagnostics.csv`, `arrival_hourly_counts.csv` | Uji Poisson/homogenitas dan profil laju per jam. |
 | `outputs/theoretical_validation.csv` | Benchmark teori terhadap simulasi operasional satu shift. |
-| `outputs/steady_state_validation_simulation.csv`, `steady_state_theoretical_validation.csv` | Eksperimen warm-up dan pembanding rumus pada asumsi Poisson homogen. |
+| `outputs/steady_state_validation_simulation.csv`, `steady_state_theoretical_validation.csv` | Eksperimen warm-up dan pembanding rumus dengan waktu antar-kedatangan Eksponensial berlaju konstan. |
 | `outputs/s4_priority_comparison.csv` | Perbedaan KPI S4 terhadap S3 secara berpasangan. |
 | `outputs/visualisasi/*.png` | Grafik waktu tunggu, SLA, utilisasi, prioritas, dan dinamika antrean. |
 
