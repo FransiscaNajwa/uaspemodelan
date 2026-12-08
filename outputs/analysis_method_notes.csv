@@ -1,7 +1,7 @@
 Topik,Metode_dan_Batasan
 Uji K-S,Bootstrap parametrik 499 sampel; parameter di-fit ulang; seed bootstrap 73021.
 Ketelitian p bootstrap,"Resolusi Monte Carlo sekitar 1/500 = 0.0020; nilai p di dekat 0,05 perlu ditafsirkan hati-hati."
-Parameter distribusi,"Uniform mengestimasi lokasi dan skala; Weibull, Gamma, Lognormal, dan Eksponensial difit dengan loc=0."
+Parameter distribusi,Uniform dan Normal mengestimasi lokasi dan skala; Eksponensial difit dengan loc=0.
 Interarrival nol,"Semua baris panggilan dipertahankan. Interval nol dilaporkan, sedangkan kandidat kontinu diuji bersyarat pada interval positif."
 Model kedatangan DES,"Waktu antar-kedatangan Eksponensial dengan rate konstan lambda hasil total panggilan dibagi paparan 90 x 9 jam, kemudian dikalikan faktor beban dari konfigurasi kode."
 Keterbatasan asumsi kedatangan,Diagnostik data menunjukkan dispersi hitungan berlebih dan indikasi perbedaan antarjam; model tetap memakai laju konstan sesuai rancangan eksperimen dan hasil ditafsirkan dengan batasan ini.

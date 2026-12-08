@@ -40,9 +40,7 @@ HIGH_PRIORITY_TOPICS = SIM_CONFIG.high_priority_topics
 KS_BOOTSTRAP_SAMPLES = 499
 FIT_DISTRIBUTIONS = (
     ("Uniform", stats.uniform),
-    ("Weibull", stats.weibull_min),
-    ("Gamma", stats.gamma),
-    ("Lognormal", stats.lognorm),
+    ("Normal", stats.norm),
     ("Eksponensial", stats.expon),
 )
 
@@ -175,8 +173,8 @@ def fit_distribution_candidates(sample: np.ndarray, component: str) -> pd.DataFr
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                if label == "Uniform":
-                    # Uniform MLE memakai batas bawah dan rentang sampel.
+                if label in {"Uniform", "Normal"}:
+                    # Uniform mengestimasi batas bawah & rentang; Normal mengestimasi mean (loc) & std (scale).
                     params = tuple(float(p) for p in distribution.fit(x))
                     parameter_count = len(params)
                     shape_names = distribution.shapes.split(", ") if distribution.shapes else []
@@ -522,7 +520,7 @@ def analysis_method_notes() -> pd.DataFrame:
     rows = [
         ("Uji K-S", f"Bootstrap parametrik {KS_BOOTSTRAP_SAMPLES} sampel; parameter di-fit ulang; seed bootstrap 73021."),
         ("Ketelitian p bootstrap", f"Resolusi Monte Carlo sekitar 1/{KS_BOOTSTRAP_SAMPLES + 1} = {1/(KS_BOOTSTRAP_SAMPLES + 1):.4f}; nilai p di dekat 0,05 perlu ditafsirkan hati-hati."),
-        ("Parameter distribusi", "Uniform mengestimasi lokasi dan skala; Weibull, Gamma, Lognormal, dan Eksponensial difit dengan loc=0."),
+        ("Parameter distribusi", "Uniform dan Normal mengestimasi lokasi dan skala; Eksponensial difit dengan loc=0."),
         ("Interarrival nol", "Semua baris panggilan dipertahankan. Interval nol dilaporkan, sedangkan kandidat kontinu diuji bersyarat pada interval positif."),
         ("Model kedatangan DES", "Waktu antar-kedatangan Eksponensial dengan rate konstan lambda hasil total panggilan dibagi paparan 90 x 9 jam, kemudian dikalikan faktor beban dari konfigurasi kode."),
         ("Keterbatasan asumsi kedatangan", "Diagnostik data menunjukkan dispersi hitungan berlebih dan indikasi perbedaan antarjam; model tetap memakai laju konstan sesuai rancangan eksperimen dan hasil ditafsirkan dengan batasan ini."),
