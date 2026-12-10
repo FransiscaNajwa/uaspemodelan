@@ -1,0 +1,9 @@
+Metrik,Definisi
+Avg_Wait_All_Sec,Rata-rata Arrival ke Service_Start untuk panggilan yang datang pada jendela ukur.
+Avg_Wait_P1_Sec / Avg_Wait_P2_Sec,Rata-rata waktu tunggu untuk panggilan kelas P1/P2 yang datang pada jendela ukur.
+SLA_Compliance_Pct,Persentase panggilan dengan waktu tunggu <= 60 detik; dihitung keseluruhan/P1/P2.
+Agent_Utilization_Pct,Total waktu agen sibuk yang overlap dengan jendela ukur dibagi jumlah agen x durasi jendela ukur.
+Max_Queue_Length,"Panjang maksimum antrean menunggu, diperbarui pada setiap kedatangan setelah request resource masuk; tidak termasuk yang sedang dilayani."
+Queue_Length_On_Arrival,Jumlah yang sudah menunggu tepat sebelum panggilan saat itu mengajukan request.
+In_System_At_Close,Panggilan kohor jendela ukur yang selesai setelah akhir jendela ukur; semua tetap diproses sampai selesai.
+KPI window,KPI kohor memakai panggilan yang datang dalam jendela ukur; utilitas memakai overlap waktu layanan.

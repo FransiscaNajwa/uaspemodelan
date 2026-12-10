@@ -1,0 +1,7 @@
+Komponen,n,n_interval_nol,Proporsi_interval_nol,Distribusi,Statistik_KS,Nilai_Kritis_KS_5pct,P_Value_KS_Bootstrap,Lolos_KS,AIC,Parameter_Fit_Scipy,Jumlah_Parameter,Metode_KS
+Waktu layanan (detik),4054,0,0.0,Uniform,0.012186760780742018,0.020085205675078762,0.58,True,48377.517760814895,"30, 390",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Waktu layanan (detik),4054,0,0.0,Normal,0.060667632603699284,0.014428487064132127,0.002,False,49720.44725086296,"224.923, 111.368",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Waktu layanan (detik),4054,0,0.0,Eksponensial,0.19332014592481084,0.016784213819450198,0.002,False,52020.95936138873,"0, 224.923",1,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Interarrival positif dalam tanggal (detik),2331,2579,0.525254582484725,Uniform,0.7152318802360682,0.02658368222851958,0.002,False,44213.20253007801,"86, 13133",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Interarrival positif dalam tanggal (detik),2331,2579,0.525254582484725,Normal,0.17659052612453302,0.01904201428605874,0.002,False,39577.652317287706,"1177.8, 1175.7",2,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"
+Interarrival positif dalam tanggal (detik),2331,2579,0.525254582484725,Eksponensial,0.07041562161024578,0.02341002282270335,0.002,False,37630.87020066789,"0, 1177.8",1,"Bootstrap parametrik, 499 sampel; parameter di-fit ulang"

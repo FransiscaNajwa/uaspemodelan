@@ -1,0 +1,16 @@
+Diagnostik,Nilai,Satuan,Definisi
+Jumlah hari teramati,90,hari,Tanggal dengan timestamp valid
+Lama tiap bin,1,jam,Bin clock-hour 09.00–18.00; 18.00 tepat masuk bin terakhir
+Jumlah bin hari-jam,810,bin,Semua kombinasi tanggal x 9 jam; termasuk bin nol
+Kedatangan di luar jendela 09.00–18.00,0,panggilan,Tidak masuk uji karena paparan model 9 jam per hari
+Mean kedatangan per bin,6.172839506172839,panggilan/jam,Jumlah seluruh kedatangan / jumlah bin
+Varians kedatangan per bin,12.17033679744846,panggilan^2,Varians sampel hitungan bin
+Indeks dispersi,1.9715945611866506,rasio,Varians / mean; Poisson homogen mengharapkan sekitar 1
+Uji Poisson Pearson chi-square,1847.5347171824535,statistik chi-square,df=13; kategori atas digabung; lambda diestimasi dari data
+p-value uji Poisson Pearson,<1e-300,p-value,p kecil menunjukkan hitungan bin tidak sesuai Poisson homogen
+Uji kesamaan intensitas antar jam,16.459600000000002,statistik chi-square,df=8; frekuensi total per jam dibandingkan sama
+p-value kesamaan intensitas antar jam,0.0362548030450388,p-value,p kecil menunjukkan indikasi laju berubah menurut jam
+Mean jumlah panggilan per hari,55.55555555555556,panggilan/hari,Hitungan pada 90 tanggal pengamatan
+Varians jumlah panggilan per hari,102.6541822721598,panggilan^2,Varians sampel hitungan harian
+Indeks dispersi harian,1.8477752808988763,rasio,Varians harian / mean harian; Poisson homogen mengharapkan sekitar 1
+Shape Gamma-Poisson historis (diagnostik saja),65.53099247792564,shape,Statistik diagnostik hitungan harian; tidak dipakai untuk membangkitkan kedatangan DES
